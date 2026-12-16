@@ -1,2 +1,5 @@
 node_modules/
 .env
+
+# Uploaded profile photos and CVs (user data - never commit)
+uploads/

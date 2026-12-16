@@ -76,12 +76,15 @@ const sendVerificationOtp = async (email, otp) => {
 };
 
 // Send Password Reset Link
-const sendPasswordResetLink = async (email, resetUrl) => {
+// resetCode is the 6-digit code used by the Figma "Set a new password" screen.
+// The link is still included for clients that use the token flow.
+const sendPasswordResetLink = async (email, resetUrl, resetCode) => {
   if (!emailUser || !emailPassword) {
     if (isLocalDevelopment) {
       console.log("\n==================================");
       console.log("WORKWAY PASSWORD RESET LINK:");
       console.log(resetUrl);
+      if (resetCode) console.log("WORKWAY PASSWORD RESET CODE:", resetCode);
       console.log("==================================\n");
 
       return { messageId: "local-development-reset" };
@@ -95,11 +98,12 @@ const sendPasswordResetLink = async (email, resetUrl) => {
       from: `"WorkWay" <${emailUser}>`,
       to: email,
       subject: "WorkWay - Reset your password",
-      text: `Use this link to reset your WorkWay password. It expires in 30 minutes: ${resetUrl}\nIf you did not request this, you can ignore this email.`,
+      text: `${resetCode ? `Your WorkWay password reset code is ${resetCode}. ` : ""}Use this link to reset your WorkWay password. It expires in 30 minutes: ${resetUrl}\nIf you did not request this, you can ignore this email.`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 500px; margin: auto;">
           <h2 style="color: #8B6248;">Reset your WorkWay password</h2>
-          <p>This link expires in 30 minutes.</p>
+          ${resetCode ? `<p>Your reset code is:</p><p style="font-size: 28px; letter-spacing: 6px; font-weight: bold;">${resetCode}</p>` : ""}
+          <p>This code and link expire in 30 minutes.</p>
           <p><a href="${resetUrl}">Choose a new password</a></p>
           <p>If you did not request this, you can ignore this email.</p>
         </div>
