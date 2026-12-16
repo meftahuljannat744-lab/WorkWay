@@ -9,103 +9,18 @@ router.use(authMiddleware);
 
 
 // ==========================================
-// PROFILE COMPLETION CALCULATOR
+// PROFILE COMPLETION (shared service)
 // ==========================================
 
-async function refreshProfileCompletion(userId) {
-  try {
-    const [profileRows] = await db.execute(
-      `SELECT
-         u.full_name,
-         u.mobile,
-         p.professional_title,
-         p.career_summary,
-         p.current_location_text
-       FROM users u
-       LEFT JOIN job_seeker_profiles p
-         ON p.user_id = u.id
-       WHERE u.id = ?
-         AND u.deleted_at IS NULL
-       LIMIT 1`,
-      [userId]
-    );
-
-    if (profileRows.length === 0) {
-      return 0;
-    }
-
-    const profile = profileRows[0];
-
-    const personalInfoComplete = [
-      profile.full_name,
-      profile.mobile,
-      profile.professional_title,
-      profile.career_summary,
-      profile.current_location_text
-    ].every(
-      (value) =>
-        value !== null &&
-        value !== undefined &&
-        String(value).trim() !== ""
-    );
-
-    const [educationRows] = await db.execute(
-      `SELECT COUNT(*) AS total
-       FROM educations
-       WHERE user_id = ?`,
-      [userId]
-    );
-
-    const [skillRows] = await db.execute(
-      `SELECT COUNT(*) AS total
-       FROM user_skills
-       WHERE user_id = ?`,
-      [userId]
-    );
-
-    const [careerRows] = await db.execute(
-      `SELECT COUNT(*) AS total
-       FROM user_career_goals
-       WHERE user_id = ?`,
-      [userId]
-    );
-
-    const completedItems = [
-      personalInfoComplete,
-      Number(educationRows[0].total) > 0,
-      Number(skillRows[0].total) > 0,
-      Number(careerRows[0].total) > 0
-    ].filter(Boolean).length;
-
-    const completion = Math.round(
-      (completedItems / 4) * 100
-    );
-
-    await db.execute(
-      `INSERT INTO job_seeker_profiles
-         (user_id, profile_completion)
-       VALUES (?, ?)
-       ON DUPLICATE KEY UPDATE
-         profile_completion = VALUES(profile_completion),
-         updated_at = NOW()`,
-      [userId, completion]
-    );
-
-    console.log(
-      `Profile completion for user ${userId}: ${completion}%`
-    );
-
-    return completion;
-
-  } catch (error) {
-    console.error(
-      "Profile completion calculation error:",
-      error.message
-    );
-
-    throw error;
-  }
-}
+const {
+  refreshProfileCompletion,
+  refreshProfileCompletionDetails
+} = require("../services/profileCompletionService");
+const {
+  validateFields,
+  sendValidationError,
+  toPositiveInt
+} = require("../utils/validation");
 
 
 // ==========================================
@@ -168,7 +83,8 @@ router.get("/profile", async (req, res) => {
       [userId]
     );
 
-    const completion = await refreshProfileCompletion(userId);
+    const completionDetails = await refreshProfileCompletionDetails(userId);
+    const completion = completionDetails ? completionDetails.percentage : 0;
 
     const [rows] = await db.execute(
       `SELECT
@@ -205,6 +121,14 @@ router.get("/profile", async (req, res) => {
     }
 
     rows[0].profile_completion = completion;
+    // Banner checklist on "Set Up Your Profile": which of the 4 parts are done.
+    rows[0].profile_completion_parts = completionDetails ? completionDetails.parts : null;
+    rows[0].missing_personal_fields = completionDetails
+      ? completionDetails.missing_personal_fields
+      : [];
+    rows[0].has_profile_photo = Boolean(rows[0].profile_photo_path);
+    // The stored path is internal; the photo is served by GET /api/profile/photo.
+    delete rows[0].profile_photo_path;
 
     return res.status(200).json({
       success: true,
@@ -225,6 +149,23 @@ router.get("/profile", async (req, res) => {
 // ==========================================
 // UPDATE USER PROFILE
 // ==========================================
+
+// Field rules follow the database columns and the Figma "Personal information"
+// and "Job preferences" sections. Email and mobile are read-only here.
+const PROFILE_FIELD_RULES = {
+  full_name: { type: "string", max: 150 },
+  date_of_birth: { type: "date" },
+  gender: { type: "enum", values: ["MALE", "FEMALE", "OTHER", "PREFER_NOT_TO_SAY"] },
+  professional_title: { type: "string", max: 180 },
+  career_summary: { type: "text", max: 3000 },
+  current_location_text: { type: "string", max: 255 },
+  expected_salary_min: { type: "number", min: 0, maxValue: 9999999999 },
+  expected_salary_max: { type: "number", min: 0, maxValue: 9999999999 },
+  availability: {
+    type: "enum",
+    values: ["IMMEDIATE", "WITHIN_15_DAYS", "WITHIN_30_DAYS", "WITHIN_60_DAYS", "NOT_LOOKING"]
+  }
+};
 
 router.put("/profile", async (req, res) => {
   const userId = req.user.id;
@@ -258,52 +199,50 @@ router.put("/profile", async (req, res) => {
     });
   }
 
-  if (
-    body.full_name !== undefined &&
-    (
-      typeof body.full_name !== "string" ||
-      !body.full_name.trim()
-    )
-  ) {
+  const { errors, values: cleanValues } = validateFields(body, PROFILE_FIELD_RULES, { partial: true });
+
+  if (errors.length > 0) {
+    return sendValidationError(res, errors);
+  }
+
+  if (body.full_name !== undefined && !cleanValues.full_name) {
     return res.status(400).json({
       success: false,
       message: "Full name must be a non-empty string."
     });
   }
 
-  if (
-    body.expected_salary_min !== undefined &&
-    body.expected_salary_min !== null &&
-    (
-      !Number.isFinite(Number(body.expected_salary_min)) ||
-      Number(body.expected_salary_min) < 0
-    )
-  ) {
+  if (cleanValues.date_of_birth && cleanValues.date_of_birth > new Date().toISOString().slice(0, 10)) {
     return res.status(400).json({
       success: false,
-      message: "Minimum expected salary must be a valid non-negative number."
+      message: "Date of birth cannot be in the future."
     });
   }
 
+  // When only one salary bound is sent, compare it with the stored one.
   if (
-    body.expected_salary_max !== undefined &&
-    body.expected_salary_max !== null &&
-    (
-      !Number.isFinite(Number(body.expected_salary_max)) ||
-      Number(body.expected_salary_max) < 0
-    )
+    (cleanValues.expected_salary_min != null) !== (cleanValues.expected_salary_max != null)
   ) {
-    return res.status(400).json({
-      success: false,
-      message: "Maximum expected salary must be a valid non-negative number."
-    });
+    const [salaryRows] = await db.execute(
+      `SELECT expected_salary_min, expected_salary_max
+       FROM job_seeker_profiles WHERE user_id = ? LIMIT 1`,
+      [userId]
+    );
+    const stored = salaryRows[0] || {};
+    if (cleanValues.expected_salary_min === undefined && stored.expected_salary_min != null) {
+      cleanValues.__compare_min = Number(stored.expected_salary_min);
+    }
+    if (cleanValues.expected_salary_max === undefined && stored.expected_salary_max != null) {
+      cleanValues.__compare_max = Number(stored.expected_salary_max);
+    }
   }
 
-  if (
-    body.expected_salary_min != null &&
-    body.expected_salary_max != null &&
-    Number(body.expected_salary_min) > Number(body.expected_salary_max)
-  ) {
+  const compareMin = cleanValues.expected_salary_min ?? cleanValues.__compare_min;
+  const compareMax = cleanValues.expected_salary_max ?? cleanValues.__compare_max;
+  delete cleanValues.__compare_min;
+  delete cleanValues.__compare_max;
+
+  if (compareMin != null && compareMax != null && compareMin > compareMax) {
     return res.status(400).json({
       success: false,
       message: "Minimum salary cannot exceed maximum salary."
@@ -322,12 +261,12 @@ router.put("/profile", async (req, res) => {
       [userId]
     );
 
-    if (body.full_name !== undefined) {
+    if (cleanValues.full_name !== undefined) {
       await connection.execute(
         `UPDATE users
          SET full_name = ?, updated_at = NOW()
          WHERE id = ? AND deleted_at IS NULL`,
-        [body.full_name.trim(), userId]
+        [cleanValues.full_name, userId]
       );
     }
 
@@ -335,23 +274,9 @@ router.put("/profile", async (req, res) => {
     const values = [];
 
     for (const [inputField, columnName] of Object.entries(allowedFields)) {
-      if (Object.prototype.hasOwnProperty.call(body, inputField)) {
+      if (Object.prototype.hasOwnProperty.call(cleanValues, inputField)) {
         updates.push(`${columnName} = ?`);
-
-        const value = body[inputField];
-
-        if (
-          inputField.startsWith("expected_salary_") &&
-          value !== null
-        ) {
-          values.push(Number(value));
-        } else {
-          values.push(
-            typeof value === "string"
-              ? value.trim() || null
-              : value
-          );
-        }
+        values.push(cleanValues[inputField]);
       }
     }
 
@@ -378,7 +303,11 @@ router.put("/profile", async (req, res) => {
 
   } catch (error) {
     if (connection) {
-      await connection.rollback();
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        console.error("Update profile rollback error:", rollbackError.message);
+      }
     }
 
     console.error("Update profile error:", error.message);
@@ -404,8 +333,26 @@ function registerUserCrudRoutes({
   path,
   table,
   fields,
-  requiredFields = []
+  dateRange = ["start_date", "end_date"]
 }) {
+  const [startField, endField] = dateRange;
+  const fieldNames = Object.keys(fields);
+
+  const checkRecordRules = (values, existing = {}) => {
+    const merged = { ...existing, ...values };
+
+    // "Currently studying" / "I currently work here": no end date.
+    if (Object.prototype.hasOwnProperty.call(fields, "is_current") && merged.is_current === 1) {
+      values[endField] = null;
+      merged[endField] = null;
+    }
+
+    if (merged[startField] && merged[endField] && merged[endField] < merged[startField]) {
+      return `${endField} cannot be before ${startField}.`;
+    }
+
+    return null;
+  };
 
   // GET records
 
@@ -439,48 +386,28 @@ function registerUserCrudRoutes({
 
   router.post(path, async (req, res) => {
     try {
-      const body = req.body || {};
+      const { errors, values } = validateFields(req.body, fields, { partial: false });
 
-      for (const field of requiredFields) {
-        if (
-          typeof body[field] !== "string" ||
-          !body[field].trim()
-        ) {
-          return res.status(400).json({
-            success: false,
-            message: `${field} is required.`
-          });
-        }
+      if (errors.length > 0) {
+        return sendValidationError(res, errors);
       }
 
-      const selectedFields = fields.filter(
-        (field) => Object.prototype.hasOwnProperty.call(body, field)
+      const ruleError = checkRecordRules(values);
+      if (ruleError) {
+        return res.status(400).json({ success: false, message: ruleError });
+      }
+
+      const selectedFields = fieldNames.filter((field) =>
+        Object.prototype.hasOwnProperty.call(values, field)
       );
 
-      if (selectedFields.length === 0) {
-        return res.status(400).json({
-          success: false,
-          message: "No valid fields provided."
-        });
-      }
-
       const columns = ["user_id", ...selectedFields];
-
-      const values = [
-        req.user.id,
-        ...selectedFields.map((field) =>
-          typeof body[field] === "string"
-            ? body[field].trim() || null
-            : body[field]
-        )
-      ];
-
       const placeholders = columns.map(() => "?").join(", ");
 
       const [result] = await db.execute(
         `INSERT INTO ${table} (${columns.join(", ")})
          VALUES (${placeholders})`,
-        values
+        [req.user.id, ...selectedFields.map((field) => values[field])]
       );
 
       const completion = await refreshProfileCompletion(req.user.id);
@@ -507,42 +434,52 @@ function registerUserCrudRoutes({
 
   router.put(`${path}/:id`, async (req, res) => {
     try {
-      const body = req.body || {};
+      const recordId = toPositiveInt(req.params.id);
 
-      const selectedFields = fields.filter(
-        (field) => Object.prototype.hasOwnProperty.call(body, field)
-      );
+      if (!recordId) {
+        return res.status(400).json({ success: false, message: "Invalid record ID." });
+      }
 
-      if (selectedFields.length === 0) {
+      const { errors, values } = validateFields(req.body, fields, { partial: true });
+
+      if (errors.length > 0) {
+        return sendValidationError(res, errors);
+      }
+
+      if (Object.keys(values).length === 0) {
         return res.status(400).json({
           success: false,
           message: "No valid fields provided."
         });
       }
 
-      const assignments = selectedFields.map(
-        (field) => `${field} = ?`
+      const [existingRows] = await db.execute(
+        `SELECT * FROM ${table} WHERE id = ? AND user_id = ? LIMIT 1`,
+        [recordId, req.user.id]
       );
 
-      const values = selectedFields.map((field) =>
-        typeof body[field] === "string"
-          ? body[field].trim() || null
-          : body[field]
-      );
-
-      const [result] = await db.execute(
-        `UPDATE ${table}
-         SET ${assignments.join(", ")}
-         WHERE id = ? AND user_id = ?`,
-        [...values, req.params.id, req.user.id]
-      );
-
-      if (result.affectedRows === 0) {
+      if (existingRows.length === 0) {
         return res.status(404).json({
           success: false,
           message: "Record not found."
         });
       }
+
+      const ruleError = checkRecordRules(values, existingRows[0]);
+      if (ruleError) {
+        return res.status(400).json({ success: false, message: ruleError });
+      }
+
+      const selectedFields = fieldNames.filter((field) =>
+        Object.prototype.hasOwnProperty.call(values, field)
+      );
+
+      await db.execute(
+        `UPDATE ${table}
+         SET ${selectedFields.map((field) => `${field} = ?`).join(", ")}
+         WHERE id = ? AND user_id = ?`,
+        [...selectedFields.map((field) => values[field]), recordId, req.user.id]
+      );
 
       const completion = await refreshProfileCompletion(req.user.id);
 
@@ -567,10 +504,16 @@ function registerUserCrudRoutes({
 
   router.delete(`${path}/:id`, async (req, res) => {
     try {
+      const recordId = toPositiveInt(req.params.id);
+
+      if (!recordId) {
+        return res.status(400).json({ success: false, message: "Invalid record ID." });
+      }
+
       const [result] = await db.execute(
         `DELETE FROM ${table}
          WHERE id = ? AND user_id = ?`,
-        [req.params.id, req.user.id]
+        [recordId, req.user.id]
       );
 
       if (result.affectedRows === 0) {
@@ -607,17 +550,16 @@ function registerUserCrudRoutes({
 registerUserCrudRoutes({
   path: "/educations",
   table: "educations",
-  fields: [
-    "institution",
-    "degree",
-    "field_of_study",
-    "result_text",
-    "start_date",
-    "end_date",
-    "is_current",
-    "description"
-  ],
-  requiredFields: ["institution"]
+  fields: {
+    institution: { type: "string", max: 190, required: true },
+    degree: { type: "string", max: 150 },
+    field_of_study: { type: "string", max: 150 },
+    result_text: { type: "string", max: 80 },
+    start_date: { type: "date" },
+    end_date: { type: "date" },
+    is_current: { type: "bool" },
+    description: { type: "text", max: 3000 }
+  }
 });
 
 
@@ -628,17 +570,16 @@ registerUserCrudRoutes({
 registerUserCrudRoutes({
   path: "/experiences",
   table: "experiences",
-  fields: [
-    "organization_name",
-    "job_title",
-    "employment_type",
-    "location_text",
-    "start_date",
-    "end_date",
-    "is_current",
-    "description"
-  ],
-  requiredFields: ["organization_name", "job_title"]
+  fields: {
+    organization_name: { type: "string", max: 190, required: true },
+    job_title: { type: "string", max: 150, required: true },
+    employment_type: { type: "string", max: 80 },
+    location_text: { type: "string", max: 190 },
+    start_date: { type: "date" },
+    end_date: { type: "date" },
+    is_current: { type: "bool" },
+    description: { type: "text", max: 3000 }
+  }
 });
 
 
@@ -649,15 +590,14 @@ registerUserCrudRoutes({
 registerUserCrudRoutes({
   path: "/projects",
   table: "projects",
-  fields: [
-    "title",
-    "description",
-    "project_url",
-    "repository_url",
-    "start_date",
-    "end_date"
-  ],
-  requiredFields: ["title"]
+  fields: {
+    title: { type: "string", max: 190, required: true },
+    description: { type: "text", max: 3000 },
+    project_url: { type: "url", max: 500 },
+    repository_url: { type: "url", max: 500 },
+    start_date: { type: "date" },
+    end_date: { type: "date" }
+  }
 });
 
 
@@ -668,15 +608,15 @@ registerUserCrudRoutes({
 registerUserCrudRoutes({
   path: "/certifications",
   table: "certifications",
-  fields: [
-    "name",
-    "issuing_organization",
-    "issue_date",
-    "expiry_date",
-    "credential_id",
-    "credential_url"
-  ],
-  requiredFields: ["name"]
+  fields: {
+    name: { type: "string", max: 190, required: true },
+    issuing_organization: { type: "string", max: 190 },
+    issue_date: { type: "date" },
+    expiry_date: { type: "date" },
+    credential_id: { type: "string", max: 150 },
+    credential_url: { type: "url", max: 500 }
+  },
+  dateRange: ["issue_date", "expiry_date"]
 });
 
 
@@ -688,6 +628,9 @@ registerUserCrudRoutes({
 
 router.get("/skills/catalog", async (req, res) => {
   try {
+    // Optional ?q= powers the "Search skills..." box.
+    const search = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 100) : "";
+
     const [rows] = await db.execute(
       `SELECT
          s.id,
@@ -697,7 +640,9 @@ router.get("/skills/catalog", async (req, res) => {
        FROM skills s
        LEFT JOIN skill_categories sc
          ON sc.id = s.category_id
-       ORDER BY sc.name ASC, s.name ASC`
+       ${search ? "WHERE s.name LIKE ?" : ""}
+       ORDER BY sc.name ASC, s.name ASC`,
+      search ? [`%${search.replace(/[%_\\]/g, "\\$&")}%`] : []
     );
 
     return res.status(200).json({
@@ -796,7 +741,8 @@ router.post("/skills", async (req, res) => {
       years_experience != null &&
       (
         !Number.isFinite(Number(years_experience)) ||
-        Number(years_experience) < 0
+        Number(years_experience) < 0 ||
+        Number(years_experience) > 60
       )
     ) {
       return res.status(400).json({

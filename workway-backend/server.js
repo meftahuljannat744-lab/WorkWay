@@ -8,6 +8,10 @@ const db = require("./config/database");
 const authRoutes = require("./routes/authRoutes");
 const otpRoutes = require("./routes/otpRoutes");
 const profileRoutes = require("./routes/profileRoutes");
+const profileExtraRoutes = require("./routes/profileExtraRoutes");
+const cvAssistantRoutes = require("./routes/cvAssistantRoutes");
+const learningRoutes = require("./routes/learningRoutes");
+const adminLearningRoutes = require("./routes/adminLearningRoutes");
 
 console.log("AUTH ROUTE FILE:", require.resolve("./routes/authRoutes"));
 console.log("PROFILE ROUTE FILE:", require.resolve("./routes/profileRoutes"));
@@ -75,9 +79,20 @@ app.use("/api/otp", otpRoutes);
 
 
 // ==========================================
+// CV ASSISTANT AND LEARNING ROADMAP ROUTES
+// ==========================================
+
+app.use("/api/cv-assistant", cvAssistantRoutes);
+app.use("/api/learning", learningRoutes);
+app.use("/api/admin/learning", adminLearningRoutes);
+
+
+// ==========================================
 // USER PROFILE ROUTES
 // ==========================================
 
+// Photo, CV, languages, addresses and dropdown catalogues (authenticated per route).
+app.use("/api", profileExtraRoutes);
 app.use("/api", profileRoutes);
 
 
@@ -99,6 +114,14 @@ app.use((req, res) => {
 // ==========================================
 
 app.use((error, req, res, next) => {
+  // Malformed JSON body: a client error, not a server error.
+  if (error && error.type === "entity.parse.failed") {
+    return res.status(400).json({
+      success: false,
+      message: "Request body is not valid JSON."
+    });
+  }
+
   console.error("Global server error:", error);
 
   res.status(500).json({
