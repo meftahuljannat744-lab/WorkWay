@@ -2,7 +2,7 @@
 
 The Figma design is the only UI reference. This document lists every endpoint the Figma screens need, with request and response shapes.
 
-The web app in `workway-frontend/` calls these endpoints through `src/api/services.ts` (via the Vite proxy at `/api`). Screens whose API is not built yet (jobs, saved jobs, applications, notifications, CV delete, admin statistics, admin users and admin jobs) are listed with suggested endpoints in `workway-frontend/src/api/pending.ts` and in the README.
+The web app in `workway-frontend/` calls these endpoints through `src/api/services.ts` (via the Vite proxy at `/api`). Screens whose API is not built yet (admin statistics, admin users and admin jobs) are listed with suggested endpoints in `workway-frontend/src/api/pending.ts` and in the README.
 
 * Base URL: `http://localhost:5000/api`
 * All endpoints except `/auth/*` and `/otp/*` need `Authorization: Bearer <token>` (the token comes from login).
@@ -23,6 +23,12 @@ The web app in `workway-frontend/` calls these endpoints through `src/api/servic
 | 14 Learning Roadmap – Choose Career | `GET /learning/careers`, `GET /learning/careers/:id/preview`, `POST /learning/roadmap` |
 | 15 Learning Roadmap | `GET /learning/roadmap`, `PUT|DELETE /learning/resources/:id/done`, `POST /learning/roadmap` (Change career) |
 | 16 Unit Quiz | `GET /learning/units/:id/quiz`, `POST /learning/units/:id/quiz/submit` |
+| 07 Dashboard | `GET /dashboard`, `GET /jobs?sort=match\|new&page_size=5` |
+| 08 Find Jobs | `GET /jobs`, `GET /jobs/filters`, `POST/DELETE /saved-jobs` |
+| 09 Job Details | `GET /jobs/:id`, `POST/DELETE /saved-jobs`, `POST /applications` |
+| 10 Saved Jobs | `GET /saved-jobs`, `DELETE /saved-jobs/:jobId` |
+| 11–12 My Applications, Add / Update application | `/applications`, `/applications/:id`, `/applications/:id/history` |
+| 17 Notifications | `/notifications`, `/notification-preferences` |
 | 23 Admin – Learning Content | `/admin/learning/*` |
 
 ---
@@ -122,6 +128,7 @@ Dates use `YYYY-MM-DD`, and the end date cannot be before the start date. When `
 * `GET /profile/cv` returns `{ "cv": { document_id, cv_version_id, version_number, file_name, mime_type, file_size, uploaded_at } }`, or `{ "cv": null }`.
 * `POST /profile/cv` takes `multipart/form-data` with the file in the field `cv`. Allowed: PDF, up to 5 MB. Use it to **upload or replace**: each upload records a new version, and the previous file is removed.
 * `GET /profile/cv/file` returns the PDF inline (the **View** button).
+* `DELETE /profile/cv` removes the CV (the file is deleted and the record is hidden). `404` if there is no CV. Job matching then uses the profile skills instead of the CV.
 
 ### Languages
 * `GET /languages/catalog` returns `{ languages: [{ id, name }], proficiency_levels: ["BEGINNER","INTERMEDIATE","ADVANCED","FLUENT","NATIVE"] }`.
@@ -299,7 +306,52 @@ Rules:
 
 ---
 
-## 6. AI configuration (optional)
+## 6. Jobs, saved jobs, applications, notifications, dashboard (job seeker)
+
+All of these need the job seeker's token and only ever return the logged-in user's own data. Someone else's record gives `404`. Only **published, not deleted** jobs are visible.
+
+### Match percentage
+`match_percentage` = weighted share of the job's skills found in the candidate: REQUIRED skills count 1, PREFERRED 0.5, OPTIONAL are ignored. The candidate's skills come from the uploaded CV when one can be read (`match_source: "CV"`), otherwise from the profile skills (`"PROFILE"`). A job with no skills is `null` ("—" in the app). The CV Assistant uses the same rule, so the number is the same on every screen. Labels: 75+ "Strong match", 50+ "Good match", otherwise "Partial match".
+
+### GET /jobs
+Query (all optional): `q` (title, company or skill), `location`, `category` (id), `industry` (id), `type` (repeat or comma list: `Full-time`, `Part-time`, `Contract`, `Internship`, `Freelance`, `Temporary`), `mode` (`remote`, `onsite`, `hybrid`), `experience` (`fresher`, `1-2`, `3+`), `salary_min`, `salary_max` (a job matches when its salary range overlaps), `deadline` (`week`, `month`), `sort` (`match` default, `deadline`, `new`), `page`, `page_size` (default 10, max 50). Expired jobs are not listed.
+
+Returns `{ jobs: [...], total, page, page_size, match_source }`. Each job has `id, job_title, company_name, location, work_mode_label, employment_types[], salary, category, industry, published_at, posted_days_ago, deadline_at, days_left, is_expired, match_percentage, skills[{name, importance, matched}], is_saved, application_id, application_status`.
+
+### GET /jobs/filters
+`{ categories: [{id, name}], industries: [...], employment_types: [...] }` for the filter controls.
+
+### GET /jobs/:id
+`{ job: { ...list fields, description, responsibilities[], requirements[], benefits[], application_url, application_method, experience, education, added_at, is_saved }, match: { source, match_percentage, label, matching_skills[], missing_skills[], tips[] } }`. An expired job can still be opened (the app disables Apply); a missing, draft or deleted job gives `404`.
+
+### Saved jobs
+* `GET /saved-jobs?filter=all|soon|expired&page=` returns `{ jobs, total, page, page_size, counts: { all, soon, expired } }` ("soon" = closes within 7 days).
+* `POST /saved-jobs` `{ "job_id": 5 }` saves a job (`404` if not published; saving twice is harmless).
+* `DELETE /saved-jobs/:jobId` removes it.
+
+### Applications (the tracker)
+WorkWay does not send applications to employers. The job seeker applies on the job's own site and records it here.
+
+* `GET /applications?status=&page=&page_size=` returns `{ applications, total, page, page_size, counts: { all, APPLIED, UNDER_REVIEW, SHORTLISTED, INTERVIEW, OFFERED, REJECTED, WITHDRAWN } }`. Each item has `job_id` (null for a typed-in job), `job_title`, `company_name`, `applied_via`, `applied_at`, `status`, `application_url`, `notes`, `interview: { date, time, status } | null`. In the app, `OFFERED` is shown as "Accepted".
+* `POST /applications` and `PUT /applications/:id`: `job_id` (optional, links a WorkWay job), `job_title`\*, `company_name`\*, `applied_via` (`Company website`, `Job portal`, `Email`, `Newspaper`, `Social media`), `applied_at` (`YYYY-MM-DD`, not in the future), `application_url` (http or https only), `status`, `notes` (up to 2000 characters), `interview_date` (`YYYY-MM-DD`), `interview_time` (`HH:MM`), `interview_undecided` (`true` clears the interview). A date needs a time unless `interview_undecided` is true. Only one application per user and job (`409`). `400` with `errors: [...]` for invalid input.
+* `GET /applications/:id` and `GET /applications/:id/history` (added, status changes and interview changes, newest first).
+* `DELETE /applications/:id`.
+
+### Notifications
+There is no background scheduler. `GET /notifications` (and, at most once a minute, `GET /notifications/unread-count`) first creates any due reminders, once per job: a deadline reminder (saved job closing within 5 days), an interview reminder (interview within 24 hours) and a job alert (match 60% or more, published in the last 14 days, up to 5 per check). "Account activated" and "Password changed" notices are created when those events happen. The switches below turn each kind off.
+
+* `GET /notifications?filter=all|unread|jobs|deadlines|interviews|account&page=&page_size=` returns `{ notifications, total, page, page_size, counts }`. Each item has `id, type, title, message, is_read, is_today, is_yesterday, age_minutes, created_at, target_type, target_id`. `age_minutes` comes from the database clock so the app shows the right "5m ago" in any time zone.
+* `GET /notifications/unread-count` returns `{ unread }` (the badge).
+* `PUT /notifications/:id/read`, `PUT /notifications/read-all`.
+* `DELETE /notifications/:id` hides it for good (it is not created again).
+* `GET /notification-preferences`, `PUT /notification-preferences` with any of `job_alerts`, `deadline_reminders`, `interview_reminders`, `security_alerts` (booleans).
+
+### GET /dashboard
+`{ saved_jobs: { total, added_this_week }, applications: { total, updated_today, by_status }, interviews: { upcoming_total, next_in_days, this_week, upcoming: [...], needs_date: [...] }, deadlines: { this_week, items: [...] } }`. The "Jobs for you" table uses `GET /jobs?sort=match&page_size=5` (Recommended) or `sort=new` (Recently published).
+
+---
+
+## 7. AI configuration (optional)
 
 Set `AI_API_KEY`, and optionally `AI_BASE_URL` and `AI_MODEL`, in `.env`. Any OpenAI-compatible Chat Completions API works (OpenAI, Groq, OpenRouter, Gemini's OpenAI-compatible endpoint, or a local Ollama).
 
@@ -307,3 +359,5 @@ Set `AI_API_KEY`, and optionally `AI_BASE_URL` and `AI_MODEL`, in `.env`. Any Op
 * Skill matching and match percentages always come from the backend, never from the AI.
 * The AI's wording is checked: a "before" sentence that is not really in the CV is dropped. If the AI fails, rule-based feedback is used.
 * Every AI call is recorded in `ai_processing_logs`.
+* The key is read only by the backend. It is never returned by any endpoint or included in the frontend.
+* If the provider fails, times out (`AI_TIMEOUT_MS`), is rate limited or returns invalid JSON, the response is still `200` with rule-based feedback (`engine: "RULES"`).

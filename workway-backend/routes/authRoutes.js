@@ -10,6 +10,7 @@ const authMiddleware = require("../middleware/authMiddleware");
 const { sendVerificationOtp, sendPasswordResetLink } = require("../config/emailService");
 const { loginLimiter, passwordResetLimiter } = require("../middleware/rateLimit");
 const { getProfileCompletion } = require("../services/profileCompletionService");
+const { notify } = require("../services/notificationService");
 
 const router = express.Router();
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -525,6 +526,8 @@ async function resetPasswordWithCode(req, res) {
     await connection.commit();
     transactionStarted = false;
 
+    await notify(otp.user_id, "APPLICATION_UPDATE", "Password changed", "Your WorkWay password was changed. If this wasn't you, reset it again right away.");
+
     return res.status(200).json({ success: true, message: "Password reset successful. Please log in with your new password." });
   } catch (error) {
     if (connection && transactionStarted) {
@@ -584,6 +587,8 @@ router.post("/reset-password", passwordResetLimiter, async (req, res) => {
     await connection.execute("UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL", [userId]);
     await connection.commit();
     transactionStarted = false;
+
+    await notify(userId, "APPLICATION_UPDATE", "Password changed", "Your WorkWay password was changed. If this wasn't you, reset it again right away.");
 
     return res.status(200).json({ success: true, message: "Password reset successful. Please log in with your new password." });
   } catch (error) {

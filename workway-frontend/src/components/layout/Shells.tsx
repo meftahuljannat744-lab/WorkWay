@@ -4,6 +4,7 @@ import {
   LuBell, LuBookmark, LuBriefcase, LuChevronDown, LuClipboardList, LuFileText, LuGraduationCap, LuLayoutDashboard,
   LuLogOut, LuRoute, LuSearch, LuTarget, LuUserRound, LuUsers, LuUserPen
 } from "react-icons/lu";
+import { useUnreadCount } from "../../lib/unread";
 import { useAuth } from "../../context/AuthContext";
 import { Avatar } from "../ui";
 
@@ -76,6 +77,7 @@ function Sidebar({ admin }: { admin: boolean }) {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const nav = admin ? ADMIN_NAV : USER_NAV;
+  const unread = useUnreadCount(!admin);
 
   return (
     <aside className="sidebar">
@@ -85,6 +87,7 @@ function Sidebar({ admin }: { admin: boolean }) {
           <NavLink key={to} to={to} end={to === "/admin"} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
             <Icon aria-hidden />
             <span>{label}</span>
+            {to === "/notifications" && unread > 0 && <b className="badge" aria-label={`${unread} unread`}>{unread > 99 ? "99+" : unread}</b>}
           </NavLink>
         ))}
         {!admin && (
@@ -120,6 +123,7 @@ function Topbar({ title, admin }: { title: string; admin: boolean }) {
   const location = useLocation();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  const unread = useUnreadCount(!admin);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setOpen(false), [location.pathname]);
@@ -151,6 +155,7 @@ function Topbar({ title, admin }: { title: string; admin: boolean }) {
       <div className="topbar-right">
         <button type="button" className="topbar-bell" aria-label="Notifications" onClick={() => navigate(admin ? "/admin" : "/notifications")}>
           <LuBell />
+          {unread > 0 && <i className="bell-dot" aria-hidden />}
         </button>
         <span className="topbar-sep" />
         <div className="profile-menu" ref={menuRef}>

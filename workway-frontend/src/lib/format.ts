@@ -89,3 +89,59 @@ export const years = (value: string | number | null | undefined) => {
   const n = Number(value);
   return `${n % 1 === 0 ? n.toFixed(0) : n} ${n === 1 || n < 1 ? "yr" : "yrs"}`;
 };
+
+/** 30 Nov */
+export function formatDayMonth(value: string | Date | null | undefined) {
+  const d = toDate(value);
+  return d ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : "";
+}
+
+/** 11:00 AM from "11:00" */
+export function formatClock(time: string | null | undefined) {
+  if (!time) return "";
+  const [h, m] = time.split(":").map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return time;
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+}
+
+/** "today", "tomorrow", "in 3 days", "2 days ago" from a whole number of days. */
+export function daysPhrase(days: number | null | undefined) {
+  if (days === null || days === undefined) return "";
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  if (days === -1) return "yesterday";
+  return days > 0 ? `in ${days} days` : `${Math.abs(days)} days ago`;
+}
+
+/** Posted today / Posted 1 day ago / Posted 5 days ago */
+export function postedPhrase(days: number | null | undefined) {
+  if (days === null || days === undefined) return "";
+  if (days <= 0) return "Posted today";
+  return `Posted ${days} day${days === 1 ? "" : "s"} ago`;
+}
+
+/** 5m ago, 2h ago, Yesterday, 1 Nov — the age comes from the server clock. */
+export function relativeTime(n: { age_minutes: number; is_today: boolean; is_yesterday: boolean; created_at: string }) {
+  if (n.age_minutes < 1) return "just now";
+  if (n.age_minutes < 60) return `${n.age_minutes}m ago`;
+  if (n.is_today) return `${Math.floor(n.age_minutes / 60)}h ago`;
+  if (n.is_yesterday) return "Yesterday";
+  return formatDayMonth(n.created_at);
+}
+
+/** "27 Nov, 11:00 AM" from an interview. */
+export function interviewText(date: string, time: string | null) {
+  return `${formatDayMonth(date)}${time ? `, ${formatClock(time)}` : ""}`;
+}
+
+/** The statuses of the tracker: API value, label in the Figma screens. */
+export const APPLICATION_STATUSES = [
+  ["APPLIED", "Applied"],
+  ["UNDER_REVIEW", "Under Review"],
+  ["SHORTLISTED", "Shortlisted"],
+  ["INTERVIEW", "Interview"],
+  ["REJECTED", "Rejected"],
+  ["OFFERED", "Accepted"],
+  ["WITHDRAWN", "Withdrawn"]
+] as const;
+export const statusLabel = (status: string) => APPLICATION_STATUSES.find(([v]) => v === status)?.[1] || status;

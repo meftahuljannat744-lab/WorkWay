@@ -279,6 +279,29 @@ router.get("/profile/cv/file", authMiddleware, async (req, res) => {
 });
 
 
+// DELETE /api/profile/cv -> removes the current CV (the "Delete" button).
+// The record is soft-deleted (history in cv_versions stays) and the stored file is removed from disk.
+router.delete("/profile/cv", authMiddleware, async (req, res) => {
+  try {
+    const cv = await getCurrentCv(req.user.id);
+
+    if (!cv) {
+      return res.status(404).json({ success: false, message: "No CV uploaded." });
+    }
+
+    await db.execute(
+      "UPDATE user_documents SET deleted_at = NOW() WHERE user_id = ? AND document_type = 'CV' AND deleted_at IS NULL",
+      [req.user.id]
+    );
+    await deleteStoredFile(cv.storage_path);
+
+    return res.json({ success: true, message: "CV deleted.", cv: null });
+  } catch (error) {
+    return serverError(res, "Unable to delete CV.", error, "Delete CV error");
+  }
+});
+
+
 // ==========================================
 // LANGUAGES
 // ==========================================

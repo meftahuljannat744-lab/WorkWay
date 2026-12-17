@@ -9,6 +9,10 @@ const authRoutes = require("./routes/authRoutes");
 const otpRoutes = require("./routes/otpRoutes");
 const profileRoutes = require("./routes/profileRoutes");
 const profileExtraRoutes = require("./routes/profileExtraRoutes");
+const { jobsRouter, savedRouter } = require("./routes/jobRoutes");
+const applicationRoutes = require("./routes/applicationRoutes");
+const { notificationsRouter, preferencesRouter } = require("./routes/notificationRoutes");
+const dashboardRoutes = require("./routes/dashboardRoutes");
 const cvAssistantRoutes = require("./routes/cvAssistantRoutes");
 const learningRoutes = require("./routes/learningRoutes");
 const adminLearningRoutes = require("./routes/adminLearningRoutes");
@@ -85,6 +89,14 @@ app.use("/api/otp", otpRoutes);
 app.use("/api/cv-assistant", cvAssistantRoutes);
 app.use("/api/learning", learningRoutes);
 app.use("/api/admin/learning", adminLearningRoutes);
+
+// User-side job features. Mounted before the generic /api profile routers below.
+app.use("/api/jobs", jobsRouter);
+app.use("/api/saved-jobs", savedRouter);
+app.use("/api/applications", applicationRoutes);
+app.use("/api/notifications", notificationsRouter);
+app.use("/api/notification-preferences", preferencesRouter);
+app.use("/api/dashboard", dashboardRoutes);
 
 
 // ==========================================

@@ -109,6 +109,7 @@ export const profileApi = {
   cv: () => api.get<{ cv: CvMeta | null }>("/profile/cv").then((r) => r.cv),
   uploadCv: (file: File) => api.upload<{ cv: CvMeta; message: string }>("/profile/cv", "cv", file),
   cvFile: () => api.blob("/profile/cv/file"),
+  deleteCv: () => api.del<{ message: string }>("/profile/cv"),
 
   languageCatalog: () => api.get<{ languages: Option[]; proficiency_levels: string[] }>("/languages/catalog"),
   languages: () => api.get<{ languages: UserLanguage[] }>("/languages").then((r) => r.languages),
@@ -274,4 +275,146 @@ export const adminLearningApi = {
   deleteResource: (id: number) => api.del(`/admin/learning/resources/${id}`),
   saveQuiz: (unitId: number, body: { title?: string; passing_percentage: number; max_attempts: number | null; questions: AdminQuestion[] }) =>
     api.put(`/admin/learning/units/${unitId}/quiz`, body)
+};
+
+
+// ======================= Jobs, saved jobs (screens 07–10) =======================
+export type JobSkillChip = { skill_id: number; name: string; importance: string; matched: boolean };
+export type JobItem = {
+  id: number;
+  job_title: string;
+  company_name: string;
+  company_logo_url: string | null;
+  location: string | null;
+  work_mode: "ONSITE" | "REMOTE" | "HYBRID" | "FIELD" | null;
+  work_mode_label: string | null;
+  employment_types: string[];
+  salary: string | null;
+  category: string | null;
+  industry: string | null;
+  published_at: string | null;
+  posted_days_ago: number | null;
+  deadline_at: string | null;
+  days_left: number | null;
+  is_expired: boolean;
+  match_percentage: number | null;
+  required_skills_total: number;
+  required_skills_found: number;
+  skills: JobSkillChip[];
+  is_saved: boolean;
+  application_id: number | null;
+  application_status: string | null;
+  saved_at?: string | null;
+};
+export type JobList = { jobs: JobItem[]; total: number; page: number; page_size: number; match_source: "CV" | "PROFILE" };
+export type JobQuery = {
+  q?: string; location?: string; category?: string; industry?: string; type?: string[]; mode?: string[];
+  experience?: string; salary_min?: string; salary_max?: string; deadline?: string; sort?: string; page?: number; page_size?: number;
+};
+export type JobDetails = {
+  job: JobItem & {
+    description: string; responsibilities: string[]; requirements: string[]; benefits: string[];
+    application_url: string | null; company_website: string | null; application_method: string;
+    added_at: string; experience: string | null; education: string | null;
+    skills: { skill_id: number; name: string; importance: string }[];
+  };
+  match: {
+    source: "CV" | "PROFILE"; match_percentage: number | null; label: string | null;
+    required_skills_total: number; required_skills_found: number;
+    matching_skills: { skill_id: number; name: string }[]; missing_skills: { skill_id: number; name: string }[];
+    tips: string[]; note: string | null;
+  };
+};
+export type JobFilters = { categories: Option[]; industries: Option[]; employment_types: Option[] };
+export type SavedJobs = { jobs: JobItem[]; total: number; page: number; page_size: number; counts: { all: number; soon: number; expired: number } };
+
+const qs = (params: Record<string, string | number | string[] | undefined>) => {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === "" || (Array.isArray(value) && !value.length)) continue;
+    search.set(key, Array.isArray(value) ? value.join(",") : String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+};
+
+export const jobsApi = {
+  list: (query: JobQuery) => api.get<JobList>(`/jobs${qs(query)}`),
+  filters: () => api.get<JobFilters>("/jobs/filters"),
+  details: (id: number) => api.get<JobDetails>(`/jobs/${id}`)
+};
+
+export const savedJobsApi = {
+  list: (filter: string, page: number, page_size = 7) => api.get<SavedJobs>(`/saved-jobs${qs({ filter, page, page_size })}`),
+  save: (job_id: number) => api.post<{ message: string }>("/saved-jobs", { job_id }),
+  remove: (jobId: number) => api.del<{ message: string }>(`/saved-jobs/${jobId}`)
+};
+
+// ======================= Application tracker (screens 11, 12) =======================
+export type AppStatus = "APPLIED" | "UNDER_REVIEW" | "SHORTLISTED" | "INTERVIEW" | "OFFERED" | "REJECTED" | "WITHDRAWN";
+export type Interview = { id: number; scheduled_at: string; date: string; time: string | null; days_until: number | null; is_past: boolean; status: string };
+export type Application = {
+  id: number;
+  job_id: number | null;
+  job_title: string;
+  company_name: string;
+  applied_via: string | null;
+  applied_at: string | null;
+  status: AppStatus;
+  application_url: string | null;
+  notes: string | null;
+  interview: Interview | null;
+};
+export type HistoryEntry = { id: number; old_status: string | null; new_status: string; note: string | null; changed_at: string };
+export type ApplicationList = { applications: Application[]; total: number; page: number; page_size: number; counts: Record<string, number> };
+export type ApplicationInput = {
+  job_id?: number | null; job_title?: string; company_name?: string; applied_via?: string | null; applied_at?: string | null;
+  application_url?: string | null; status?: AppStatus; interview_date?: string | null; interview_time?: string | null;
+  interview_undecided?: boolean; notes?: string | null;
+};
+
+export const applicationsApi = {
+  list: (status: string, page: number, page_size = 10) => api.get<ApplicationList>(`/applications${qs({ status: status === "ALL" ? undefined : status, page, page_size })}`),
+  get: (id: number) => api.get<{ application: Application; history: HistoryEntry[] }>(`/applications/${id}`),
+  create: (body: ApplicationInput) => api.post<{ application: Application }>("/applications", body),
+  update: (id: number, body: ApplicationInput) => api.put<{ application: Application; history: HistoryEntry[] }>(`/applications/${id}`, body),
+  remove: (id: number) => api.del<{ message: string }>(`/applications/${id}`)
+};
+
+// ======================= Notifications (screen 17) =======================
+export type NotificationItem = {
+  id: number; type: string | null; title: string; message: string; is_read: boolean; is_today: boolean; is_yesterday: boolean; age_minutes: number;
+  created_at: string; target_type: string | null; target_id: number | null;
+};
+export type NotificationPrefs = { job_alerts: boolean; deadline_reminders: boolean; interview_reminders: boolean; security_alerts: boolean };
+export type NotificationList = {
+  notifications: NotificationItem[]; total: number; page: number; page_size: number;
+  counts: { all: number; unread: number; jobs: number; deadlines: number; interviews: number; account: number };
+  preferences: NotificationPrefs;
+};
+
+export const notificationsApi = {
+  list: (filter: string, page: number) => api.get<NotificationList>(`/notifications${qs({ filter, page, page_size: 20 })}`),
+  unread: () => api.get<{ unread: number }>("/notifications/unread-count").then((r) => r.unread),
+  markRead: (id: number) => api.put(`/notifications/${id}/read`),
+  markAllRead: () => api.put("/notifications/read-all"),
+  remove: (id: number) => api.del(`/notifications/${id}`),
+  preferences: () => api.get<{ preferences: NotificationPrefs }>("/notification-preferences").then((r) => r.preferences),
+  setPreference: (body: Partial<NotificationPrefs>) => api.put<{ preferences: NotificationPrefs }>("/notification-preferences", body).then((r) => r.preferences)
+};
+
+// ======================= Dashboard (screen 07) =======================
+export type DashboardData = {
+  saved_jobs: { total: number; added_this_week: number };
+  applications: { total: number; updated_today: number; by_status: Record<AppStatus, number> };
+  interviews: {
+    upcoming_total: number; next_in_days: number | null; this_week: number;
+    upcoming: { application_id: number; job_title: string; company_name: string; scheduled_at: string; date: string; time: string; days_until: number }[];
+    needs_date: { application_id: number; job_title: string; company_name: string }[];
+  };
+  deadlines: { this_week: number; items: { job_id: number; job_title: string; company_name: string; deadline_at: string; days_left: number }[] };
+};
+
+export const dashboardApi = {
+  get: () => api.get<DashboardData>("/dashboard")
 };

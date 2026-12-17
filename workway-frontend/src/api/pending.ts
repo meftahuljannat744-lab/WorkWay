@@ -1,4 +1,4 @@
-// Screens whose backend API does not exist yet.
+// Screens whose backend API does not exist yet (only the Admin screens are left).
 //
 // The frontend for these screens is complete (layout, forms, filters, empty states),
 // but it does not show any data and does not pretend to save anything.
@@ -14,36 +14,6 @@ export type PendingFeature = {
 };
 
 export const PENDING: Record<string, PendingFeature> = {
-  jobs: {
-    title: "Job search and job details",
-    screens: ["07 Dashboard – Jobs for you", "08 Find Jobs", "09 Job Details"],
-    endpoints: ["GET /api/jobs?q=&category=&type=&mode=&experience=&salary_min=&salary_max=&deadline=&industry=&sort=", "GET /api/jobs/:id"],
-    tables: ["jobs", "job_skills", "job_categories", "job_locations", "job_match_results"]
-  },
-  savedJobs: {
-    title: "Saved jobs",
-    screens: ["07 Dashboard – Saved jobs", "10 Saved Jobs"],
-    endpoints: ["GET /api/saved-jobs", "POST /api/saved-jobs { job_id }", "DELETE /api/saved-jobs/:jobId"],
-    tables: ["saved_jobs"]
-  },
-  applications: {
-    title: "Application tracker",
-    screens: ["07 Dashboard – Applications, interviews, deadlines", "11 My Applications", "12 Update Application"],
-    endpoints: ["GET /api/applications", "POST /api/applications", "PUT /api/applications/:id", "DELETE /api/applications/:id", "GET /api/applications/:id/history"],
-    tables: ["applications", "application_status_history", "interviews", "application_reminders"]
-  },
-  notifications: {
-    title: "Notifications",
-    screens: ["17 Notifications", "Top bar bell"],
-    endpoints: ["GET /api/notifications", "PUT /api/notifications/:id/read", "PUT /api/notifications/read-all", "DELETE /api/notifications/:id", "GET/PUT /api/notification-preferences"],
-    tables: ["notifications", "notification_types", "notification_preferences"]
-  },
-  cvDelete: {
-    title: "Delete CV",
-    screens: ["18 My Profile – CV card"],
-    endpoints: ["DELETE /api/profile/cv"],
-    tables: ["user_documents", "cv_versions"]
-  },
   adminOverview: {
     title: "Admin dashboard statistics",
     screens: ["19 Admin – Dashboard"],
