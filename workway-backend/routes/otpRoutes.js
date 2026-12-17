@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const db = require("../config/database");
 const { sendVerificationOtp } = require("../config/emailService");
 const { otpLimiter } = require("../middleware/rateLimit");
+const { notify } = require("../services/notificationService");
 
 const router = express.Router();
 
@@ -180,6 +181,15 @@ router.post("/verify-email", otpLimiter, async (req, res) => {
 
     await connection.commit();
     transactionStarted = false;
+
+    // Shown in Notifications > Account. notify() never throws and only creates this once.
+    await notify(
+      otpRecord.user_id,
+      "ACCOUNT_VERIFICATION",
+      "Account activated",
+      "Your email was verified. Welcome to WorkWay!",
+      { type: "user", id: otpRecord.user_id }
+    );
 
     return res.status(200).json({
       success: true,

@@ -7,7 +7,11 @@ import DashboardPage from "./pages/dashboard/DashboardPage";
 import MyProfilePage from "./pages/profile/MyProfilePage";
 import AdminLearningPage from "./pages/admin/AdminLearningPage";
 import { AdminAddJobPage, AdminDashboardPage, AdminJobsPage, AdminUsersPage } from "./pages/admin/AdminPendingPages";
-import { ApplicationsPage, FindJobsPage, JobDetailsPage, NotificationsPage, SavedJobsPage } from "./pages/jobs/PendingUserPages";
+import ApplicationsPage from "./pages/applications/ApplicationsPage";
+import FindJobsPage from "./pages/jobs/FindJobsPage";
+import JobDetailsPage from "./pages/jobs/JobDetailsPage";
+import NotificationsPage from "./pages/notifications/NotificationsPage";
+import SavedJobsPage from "./pages/jobs/SavedJobsPage";
 import { ChooseCareerPage, QuizPage, RoadmapPage } from "./pages/learning/LearningPages";
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from "./pages/auth/AuthPages";
 

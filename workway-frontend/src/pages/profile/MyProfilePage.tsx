@@ -7,7 +7,7 @@ import { learningApi, profileApi, type Roadmap } from "../../api/services";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { AppShell, PageHeader } from "../../components/layout/Shells";
-import { Avatar, Button, Card, ErrorState, Loading, LogoTile, Overlay, Progress } from "../../components/ui";
+import { Avatar, Button, Card, ErrorState, Loading, LogoTile, Modal, Overlay, Progress } from "../../components/ui";
 import { fileSize, formatDate, levelLabel } from "../../lib/format";
 import { openBlob, useAsync } from "../../lib/hooks";
 import { CvForm, addressText, describeEntry, type EntryKind } from "./parts";
@@ -35,6 +35,8 @@ export default function MyProfilePage() {
   const roadmap = useAsync(() => learningApi.roadmap());
   const [uploadOpen, setUploadOpen] = useState(false);
   const [viewing, setViewing] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   if (state.error) return <AppShell title="My Profile"><ErrorState message={state.error} onRetry={state.reload} /></AppShell>;
   if (!state.data) return <AppShell title="My Profile"><Loading /></AppShell>;
@@ -74,6 +76,20 @@ export default function MyProfilePage() {
   const view = async () => {
     setViewing(true);
     try { openBlob(await profileApi.cvFile()); } catch (e) { toast.error(errorMessage(e)); } finally { setViewing(false); }
+  };
+
+  const deleteCv = async () => {
+    setDeleting(true);
+    try {
+      await profileApi.deleteCv();
+      setDeleteOpen(false);
+      toast.ok("CV deleted.");
+      await state.reload();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -129,7 +145,7 @@ export default function MyProfilePage() {
             <div className="row gap-8" style={{ marginTop: 20 }}>
               {d.cv && <Button kind="secondary" size="sm" icon={LuEye} onClick={view} loading={viewing}>View</Button>}
               <Button kind="secondary" size="sm" icon={LuUpload} onClick={() => setUploadOpen(true)}>{d.cv ? "Replace" : "Upload"}</Button>
-              {d.cv && <Button kind="danger-ghost" size="sm" icon={LuTrash2} disabled title="Deleting a CV is not available yet (backend pending)">Delete</Button>}
+              {d.cv && <Button kind="danger-ghost" size="sm" icon={LuTrash2} onClick={() => setDeleteOpen(true)}>Delete</Button>}
             </div>
             <p className="t-12 c-mute" style={{ marginTop: 14 }}>PDF only, up to 5 MB. Optional.</p>
           </Card>
@@ -157,6 +173,18 @@ export default function MyProfilePage() {
           </Card>
         </div>
       </div>
+
+      {deleteOpen && (
+        <Modal
+          title="Delete your CV?"
+          sub="Your CV file will be removed. Job matches will use the skills in your profile until you upload a new one."
+          width={480}
+          onClose={() => !deleting && setDeleteOpen(false)}
+          footer={<><Button kind="secondary" onClick={() => setDeleteOpen(false)} disabled={deleting}>Keep CV</Button><Button kind="danger" onClick={deleteCv} loading={deleting}>Delete CV</Button></>}
+        >
+          <div style={{ height: 4 }} />
+        </Modal>
+      )}
 
       {uploadOpen && (
         <Overlay onClose={() => setUploadOpen(false)}>
