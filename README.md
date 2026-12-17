@@ -49,14 +49,15 @@ WorkWay/
 ├─ docs/
 │  └─ API.md                        every endpoint, mapped to the Figma screens
 ├─ database/
-│  └─ workway_database_mariadb_10_4.sql   base schema (import first)
+│  └─ workway_database_mariadb_10_4.sql   base tables (created automatically on an empty database)
 ├─ workway-backend/
 │  ├─ server.js                     starts the API on PORT (default 5000)
 │  ├─ .env.example                  copy to .env
 │  ├─ config/  middleware/  routes/  services/  utils/
 │  ├─ database/
-│  │  ├─ migrations/                001, 002, 003 (run once, in order)
-│  │  └─ seeds/                     001 reference data, 002 optional demo content
+│  │  ├─ migrate.js                 automatic migration runner (runs on `npm start`)
+│  │  ├─ migrations/                001 … 005, table changes (run once each, in order)
+│  │  └─ seeds/                     001, 003 reference data; 002, 004 optional demo data
 │  └─ test/                         node:test suites
 └─ workway-frontend/
    ├─ index.html
@@ -150,30 +151,64 @@ The frontend never contains passwords, keys or database details. Both `.env` fil
 ## 8. Database setup
 
 1. Open the **XAMPP Control Panel** and click **Start** next to **MySQL**.
-2. Open phpMyAdmin at <http://localhost/phpmyadmin>.
-3. Click **Import**, choose `database/workway_database_mariadb_10_4.sql` and click **Import**. This creates the `workway` database and all its tables.
+2. Check that `workway-backend/.env` has `DB_NAME=workway` and your MySQL user and password (the XAMPP default is user `root` with an empty password).
+3. That's all. The first `npm start` (section 10) creates the `workway` database and every table and loads the reference data by itself. You do **not** need to import anything in phpMyAdmin.
 
-## 9. Migrations and seed data
+If you already imported the SQL files by hand earlier, nothing changes: the backend recognises what is already there and keeps all your data.
 
-Still in phpMyAdmin, select the `workway` database and import these files **in this order**:
+## 9. Database migrations (automatic)
 
-| Order | File | Run |
+Every time the backend starts (`npm start` or `npm run dev`) it brings the database up to date **before** the server begins listening:
+
+1. If the database is empty, it creates the tables from `database/workway_database_mariadb_10_4.sql`.
+2. It runs every file in `workway-backend/database/migrations/` and then `workway-backend/database/seeds/` that has not been run yet, in number order.
+3. It remembers each file in a table called `schema_migrations`, so a file never runs twice.
+
+So after `git pull`, **just run `npm start` again**. A new migration from a teammate is applied automatically.
+
+| File | What it does | Kind |
 |---|---|---|
-| 1 | `workway-backend/database/migrations/001_create_user_career_goals.sql` | once |
-| 2 | `workway-backend/database/migrations/002_profile_figma_alignment.sql` | once |
-| 3 | `workway-backend/database/migrations/003_learning_content.sql` | once |
-| 4 | `workway-backend/database/seeds/001_reference_data.sql` (languages, divisions, districts) | can be re-run |
-| 5 | `workway-backend/database/seeds/002_demo_learning_content.sql` (optional demo: skills, 5 careers, Frontend Developer units and quizzes, one fictional demo job) | can be re-run; local testing only |
-| 6 | `workway-backend/database/migrations/004_application_tracker.sql` (applications can be typed in, not only linked to a WorkWay job) | once |
-| 7 | `workway-backend/database/migrations/005_notification_dismissed.sql` (a deleted notification stays deleted) | once |
-| 8 | `workway-backend/database/seeds/003_job_reference_data.sql` (job categories and industries for the Find Jobs filters) | can be re-run; needed |
-| 9 | `workway-backend/database/seeds/004_demo_jobs.sql` (optional: 8 fictional jobs, company names end with "(demo)") | can be re-run; local testing only |
+| `migrations/001_create_user_career_goals.sql` | career goal table | table change |
+| `migrations/002_profile_figma_alignment.sql` | language levels, address district | table change |
+| `migrations/003_learning_content.sql` | learning content per career | table change |
+| `migrations/004_application_tracker.sql` | applications can be typed in, not only linked to a WorkWay job | table change |
+| `migrations/005_notification_dismissed.sql` | a deleted notification stays deleted | table change |
+| `seeds/001_reference_data.sql` | languages, divisions, districts | reference data |
+| `seeds/002_demo_learning_content.sql` | skills, 5 careers, Frontend Developer units and quizzes, one fictional job | **demo data** |
+| `seeds/003_job_reference_data.sql` | job categories and industries for the Find Jobs filters | reference data |
+| `seeds/004_demo_jobs.sql` | 8 fictional jobs (company names end with "(demo)") | **demo data** |
 
-Migrations must run exactly once. If you already imported them before, skip them.
+**What you will see in the terminal:** `[migrate] Running migrations/004_… ` for each new file, then `Database is up to date`. When nothing is new it prints one line and starts normally.
 
-Why migration 004: the Figma "Add application" screen lets a job seeker track a job they applied for on a company site, a job portal or a newspaper by typing the title and company. Those jobs are not in the `jobs` table, so `applications.job_id` had to become optional. Admin job creation is not built yet, so jobs only exist through seed 004 (or SQL) for now.
+**Safe by design**
 
-**Make an admin account:** sign up in the app as usual, then run this in phpMyAdmin → SQL (use your own email):
+* It never drops or resets anything. Files that contain `DROP TABLE`, `DROP DATABASE` or `TRUNCATE` are refused. Your tables and rows are kept.
+* A database you set up by hand (phpMyAdmin) is recognised: files whose changes are already there are only *recorded*, not run again.
+* If a migration fails, the backend prints the file and the error, **does not start the server**, and exits. Nothing is deleted. Fix the problem and run `npm start` again: files that already succeeded are not repeated, and the failed one is retried.
+* A `USE workway;` line inside a file is ignored, so a file can never change a different database than `DB_NAME`.
+* If two people start the backend at once, one waits for the other.
+
+**Demo data.** Seeds 002 and 004 add fictional data for testing. They load by default, but not when `NODE_ENV=production`. Set `SEED_DEMO_DATA=false` in `.env` to leave them out, or `true` to load them. If you turn it on later, they are added then.
+
+**Commands** (in `workway-backend`)
+
+```powershell
+npm run migrate          # update the database without starting the server
+npm run migrate:status   # list which files are applied and which are waiting
+```
+
+Set `AUTO_MIGRATE=false` in `.env` to turn the automatic step off.
+
+**Adding a migration (for developers)**
+
+1. Create the next numbered file, for example `workway-backend/database/migrations/006_add_company_logo.sql`. Write plain SQL statements (no `DELIMITER` blocks).
+2. Prefer repeatable statements (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`).
+3. Run `npm run migrate` and check it worked, then commit the file with your code.
+4. **Never edit a migration that is already on `main`.** The backend warns if a recorded file changed and will not run it again; put the change in a new numbered file. Two files with the same number stop the backend with a message, so pull before choosing a number.
+
+Why migration 004 exists: the Figma "Add application" screen lets a job seeker track a job they applied for on a company site, a job portal or a newspaper by typing the title and company. Those jobs are not in the `jobs` table, so `applications.job_id` had to become optional. Admin job creation is not built yet, so jobs only exist through seed 004 (or SQL) for now.
+
+**Make an admin account:** sign up in the app as usual, then run this in phpMyAdmin → SQL (select the `workway` database first, and use your own email):
 
 ```sql
 UPDATE users SET role = 'ADMIN' WHERE email = 'your.email@example.com';
@@ -190,7 +225,7 @@ cd workway-backend
 npm start
 ```
 
-You should see `WorkWay Backend running at http://localhost:5000`. Leave this terminal open. (`npm run dev` also works and restarts the server when you save a file.)
+The first lines are `[migrate] …` (the database is brought up to date, section 9). Then you should see `WorkWay Backend running at http://localhost:5000`. Leave this terminal open. (`npm run dev` also works and restarts the server when you save a file.)
 
 ## 11. Run the frontend
 
@@ -326,7 +361,8 @@ Then open a Pull Request on GitHub, ask a teammate to review it, and merge it in
 ### Tests
 
 * `npm test` (in `workway-backend`) runs the API smoke tests and unit tests. No database is needed.
-* Database end-to-end tests: use a separate test database with the base schema, all migrations and both seeds. Set `WORKWAY_E2E=1`, `DB_NAME=workway`, the other `DB_*` values, `JWT_SECRET` and `APP_BASE_URL`, then run `npm test`. They create and remove their own accounts and send no email.
+* Database end-to-end tests run only when the database is named `workway` (a safety check), so use a throw-away copy, never one with real data. Build it with `npm run migrate`. Set `WORKWAY_E2E=1`, `DB_NAME=workway`, the other `DB_*` values, `JWT_SECRET` and `APP_BASE_URL`, then run `npm test`. They create and remove their own accounts and send no email.
+* Migration tests: `WORKWAY_MIGRATION_TEST=1 npm test` also runs the database part of `test/migrator.test.js`. It needs a MySQL user that may create databases, and it creates and removes its own scratch databases named `workway_migtest_*`. Without the flag only the tests that need no database run.
 
 ## 18. Common errors and fixes
 
@@ -337,7 +373,7 @@ Then open a Pull Request on GitHub, ask a teammate to review it, and merge it in
 | The app says "Can't reach the WorkWay server" and the frontend terminal shows `http proxy error` … `ECONNREFUSED` | The backend is not running. Start it with `npm start` in `workway-backend`. |
 | `Found another Vite dev process for this project` | The frontend is already running in another terminal. Use that one, or stop it with **Ctrl + C**. |
 | Backend error `ECONNREFUSED 127.0.0.1:3306` or `Access denied for user` | Start MySQL in XAMPP, and check the `DB_*` values in `workway-backend/.env`. |
-| `Table 'workway.xxx' doesn't exist` | A migration was skipped. Import the missing file from section 9. |
+| `Table 'workway.xxx' doesn't exist` | Stop the backend and run `npm start` again; missing migrations are applied automatically (section 9). |
 | `Port 5000 (or 5173) is already in use` | Another copy is running. Close the other terminal, or change `PORT` / `VITE_PORT` (if you change `PORT`, also change `VITE_BACKEND_URL`). |
 | No verification email arrives | For local testing, leave `EMAIL_USER` and `EMAIL_APP_PASSWORD` empty and read the code in the backend terminal. For real email, use a Google App Password, not your Gmail password. |
 | "Too many login attempts" | Login allows 5 tries per 15 minutes. Wait, or restart the backend while testing. |
@@ -345,6 +381,8 @@ Then open a Pull Request on GitHub, ask a teammate to review it, and merge it in
 | The CV upload is refused | CVs must be PDF files up to 5 MB; photos must be JPG or PNG up to 2 MB. |
 | Admin menu not shown | Set `role = 'ADMIN'` for your account (section 9), then log out and in again. |
 | "Compare with a job" or Find Jobs has no jobs | There are no published jobs yet. Seeds 002 and 004 add demo jobs for testing. |
-| The category or industry filters are empty | Import seed 003 (section 9). |
-| Saving an application fails, or "Unknown column" appears for `job_title` / `dismissed_at` | Import migrations 004 and 005 (section 9). |
+| The category or industry filters are empty | Restart the backend; seed 003 is applied automatically (section 9). |
+| `DATABASE MIGRATION FAILED - the server was not started` | Read the file name and error printed under it. Nothing was deleted. Fix the cause (for example MySQL not running, or an error in the new SQL file) and run `npm start` again. `npm run migrate:status` shows what is applied. |
+| `Cannot connect to the database` during the `[migrate]` step | Start MySQL in XAMPP and check `DB_HOST`, `DB_USER`, `DB_PASSWORD` in `.env`. |
+| `Two migration files use the number 006` | Two branches added the same number. Rename one of the files to the next free number. |
 | Everything worked, then after `git pull` the app says "Something went wrong" | Stop the frontend (**Ctrl + C**) and run `npm run dev` again in `workway-frontend`. A server that was running during the pull can lose its `/api` connection. |
