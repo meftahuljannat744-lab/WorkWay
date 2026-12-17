@@ -1,0 +1,49 @@
+import type React from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { GuestOnly, RequireAuth } from "./components/layout/Guards";
+import SetupProfilePage from "./pages/profile/SetupProfilePage";
+import CvAssistantPage from "./pages/cv/CvAssistantPage";
+import DashboardPage from "./pages/dashboard/DashboardPage";
+import MyProfilePage from "./pages/profile/MyProfilePage";
+import AdminLearningPage from "./pages/admin/AdminLearningPage";
+import { AdminAddJobPage, AdminDashboardPage, AdminJobsPage, AdminUsersPage } from "./pages/admin/AdminPendingPages";
+import { ApplicationsPage, FindJobsPage, JobDetailsPage, NotificationsPage, SavedJobsPage } from "./pages/jobs/PendingUserPages";
+import { ChooseCareerPage, QuizPage, RoadmapPage } from "./pages/learning/LearningPages";
+import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from "./pages/auth/AuthPages";
+
+const guest = (el: React.ReactElement) => <GuestOnly>{el}</GuestOnly>;
+const user = (el: React.ReactElement) => <RequireAuth role="USER">{el}</RequireAuth>;
+const admin = (el: React.ReactElement) => <RequireAuth role="ADMIN">{el}</RequireAuth>;
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/login" element={guest(<LoginPage />)} />
+      <Route path="/signup" element={guest(<SignupPage />)} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/forgot-password" element={guest(<ForgotPasswordPage />)} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/setup-profile" element={<RequireAuth role="USER"><SetupProfilePage /></RequireAuth>} />
+      <Route path="/cv-assistant" element={<RequireAuth role="USER"><CvAssistantPage /></RequireAuth>} />
+      <Route path="/learning" element={<RequireAuth role="USER"><RoadmapPage /></RequireAuth>} />
+      <Route path="/learning/choose" element={<RequireAuth role="USER"><ChooseCareerPage /></RequireAuth>} />
+      <Route path="/learning/units/:unitId/quiz" element={<RequireAuth role="USER"><QuizPage /></RequireAuth>} />
+      <Route path="/dashboard" element={user(<DashboardPage />)} />
+      <Route path="/jobs" element={user(<FindJobsPage />)} />
+      <Route path="/jobs/:jobId" element={user(<JobDetailsPage />)} />
+      <Route path="/saved-jobs" element={user(<SavedJobsPage />)} />
+      <Route path="/applications" element={user(<ApplicationsPage />)} />
+      <Route path="/notifications" element={user(<NotificationsPage />)} />
+      <Route path="/profile" element={user(<MyProfilePage />)} />
+
+      <Route path="/admin" element={admin(<AdminDashboardPage />)} />
+      <Route path="/admin/users" element={admin(<AdminUsersPage />)} />
+      <Route path="/admin/jobs" element={admin(<AdminJobsPage />)} />
+      <Route path="/admin/jobs/new" element={admin(<AdminAddJobPage />)} />
+      <Route path="/admin/learning" element={admin(<AdminLearningPage />)} />
+
+      <Route path="*" element={<RequireAuth><Navigate to="/dashboard" replace /></RequireAuth>} />
+    </Routes>
+  );
+}

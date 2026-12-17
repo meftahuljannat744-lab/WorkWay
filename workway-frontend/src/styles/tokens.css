@@ -1,0 +1,62 @@
+/* Design tokens copied from the WorkWay Figma design system (Inter, teal). */
+:root {
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* text */
+  --txt: #111827;
+  --txt2: #4B5563;
+  --txt3: #6B7280;
+  --mute: #9CA3AF;
+
+  /* surfaces and lines */
+  --border: #E5E7EB;
+  --input-border: #D1D5DB;
+  --div: #F0F1F3;
+  --bg: #F6F7F9;
+  --white: #FFFFFF;
+  --gray-bg: #F3F4F6;
+  --soft: #FAFBFC;
+  --table-head: #F9FAFB;
+  --dashed: #CBD5E1;
+
+  /* brand */
+  --pri: #0D9488;
+  --pri-l: #E7F5F3;
+  --pri-d: #0B7A70;
+  --deep: #0F766E;
+  --teal-ink: #134E4A;
+  --teal-ink2: #2F6F68;
+  --teal-line: #BFE6E0;
+
+  /* status */
+  --warn: #B45309;
+  --warn-bg: #FFF8E6;
+  --warn-bd: #F3D58A;
+  --red: #DC2626;
+  --red-bg: #FEECEC;
+  --blue: #2563EB;
+  --blue-bg: #EAF1FE;
+  --purp: #7C3AED;
+  --purp-bg: #F1ECFE;
+  --green: #15803D;
+  --green-bg: #E8F6EC;
+  --navy: #1E3A5F;
+  --navy-bg: #DDE7F3;
+
+  /* accent palette (K) */
+  --k-teal: #0D9488;   --k-teal-bg: #E6F6F4;
+  --k-blue: #2563EB;   --k-blue-bg: #EAF1FE;
+  --k-purple: #7C3AED; --k-purple-bg: #F1ECFE;
+  --k-amber: #D97706;  --k-amber-bg: #FEF3C7;
+  --k-rose: #E11D48;   --k-rose-bg: #FFE4E9;
+  --k-green: #16A34A;  --k-green-bg: #E8F7EE;
+  --k-slate: #475569;  --k-slate-bg: #EEF2F6;
+
+  /* layout (Figma frame is 1440 px wide) */
+  --sidebar: 240px;
+  --topbar: 68px;
+  --gutter: 32px;
+  --gap: 16px;
+  --radius: 10px;
+  --radius-sm: 8px;
+}

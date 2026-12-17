@@ -2,6 +2,8 @@
 
 The Figma design is the only UI reference. This document lists every endpoint the Figma screens need, with request and response shapes.
 
+The web app in `workway-frontend/` calls these endpoints through `src/api/services.ts` (via the Vite proxy at `/api`). Screens whose API is not built yet (jobs, saved jobs, applications, notifications, CV delete, admin statistics, admin users and admin jobs) are listed with suggested endpoints in `workway-frontend/src/api/pending.ts` and in the README.
+
 * Base URL: `http://localhost:5000/api`
 * All endpoints except `/auth/*` and `/otp/*` need `Authorization: Bearer <token>` (the token comes from login).
 * Every JSON response has `success: true|false`. On errors the body also has `message`. Validation errors add `errors: [...]`.
