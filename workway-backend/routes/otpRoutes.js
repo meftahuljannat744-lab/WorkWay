@@ -52,6 +52,7 @@ router.post("/verify-email", otpLimiter, async (req, res) => {
          ov.otp_hash,
          ov.attempts,
          ov.expires_at,
+         (ov.expires_at <= NOW()) AS is_expired,
          u.account_status,
          u.email_verified_at
        FROM otp_verifications ov
@@ -123,7 +124,8 @@ router.post("/verify-email", otpLimiter, async (req, res) => {
       });
     }
 
-    if (new Date(otpRecord.expires_at).getTime() <= Date.now()) {
+    // Compared in SQL so it works even when Node and MariaDB use different time zones.
+    if (Number(otpRecord.is_expired) === 1) {
       await connection.rollback();
       transactionStarted = false;
 
