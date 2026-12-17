@@ -149,13 +149,36 @@ app.use((error, req, res, next) => {
 
 if (require.main === module) {
   const PORT = process.env.PORT || 5000;
+  const { runMigrations, autoMigrateEnabled } = require("./database/migrate");
 
-  app.listen(PORT, () => {
-    console.log("-----------------------------------");
-    console.log(`WorkWay Backend running at http://localhost:${PORT}`);
-    console.log("Database:", process.env.DB_NAME || "Check database config");
-    console.log("-----------------------------------");
-  });
+  const start = async () => {
+    // Bring the database up to date first. If a migration fails the server does not start,
+    // so the API never runs against a half-updated database.
+    if (autoMigrateEnabled()) {
+      try {
+        await runMigrations();
+      } catch (error) {
+        console.error("\n==================================================");
+        console.error("DATABASE MIGRATION FAILED - the server was not started.");
+        console.error("==================================================");
+        console.error(error.message);
+        console.error("\nNothing was deleted. Fix the problem above and run `npm start` again.");
+        console.error("Already-applied migrations are remembered, so only the failed one is retried.\n");
+        process.exit(1);
+      }
+    } else {
+      console.log("[migrate] Automatic migrations are turned off (AUTO_MIGRATE=false).");
+    }
+
+    app.listen(PORT, () => {
+      console.log("-----------------------------------");
+      console.log(`WorkWay Backend running at http://localhost:${PORT}`);
+      console.log("Database:", process.env.DB_NAME || "Check database config");
+      console.log("-----------------------------------");
+    });
+  };
+
+  start();
 }
 
 module.exports = app;
