@@ -168,7 +168,7 @@ function splitSections(text) {
 }
 
 const RESULT_WORDS = /\d|%|\b(increased|reduced|improved|saved|users?|customers?|clients?|downloads|grade|award|won|ranked)\b/i;
-const STRONG_VERBS = /\b(built|developed|designed|implemented|created|led|improved|reduced|increased|launched|deployed|automated|optimi[sz]ed|analy[sz]ed)\b/i;
+const STRONG_VERBS = /\b(built|developed|designed|implemented|created|led|improved|reduced|increased|launched|deployed|automated|optimi[sz]ed|analy[sz]ed|taught|trained|managed|organi[sz]ed|coordinated|supervised|treated|cared|assisted|prepared|audited|negotiated|sold|researched|planned|conducted|delivered|served|wrote|edited|cooked|installed|repaired)\b/i;
 const LEVEL_WORDS = /\b(beginner|intermediate|advanced|expert|proficient|familiar|years?|yrs?)\b/i;
 
 const WEAK_OPENERS = [
@@ -332,7 +332,8 @@ function validateGeneralAi(output, sourceText) {
 
 async function aiGeneral({ text, source }, targetRole) {
   const system = [
-    "You review CVs for job seekers in Bangladesh (mostly students and fresh graduates).",
+    "You review CVs for job seekers in Bangladesh, in any profession (health, education, business, engineering, agriculture, law, hospitality, technology and others).",
+    "Judge the CV by the standards of the person's own field and never assume it is a technology CV.",
     "Be specific and practical. Use short plain sentences. Never invent facts about the person.",
     "Return only JSON with these keys:",
     '{"missing_information": string[] (max 6), "weak_sections": [{"section": string, "reason": string}] (max 6),',

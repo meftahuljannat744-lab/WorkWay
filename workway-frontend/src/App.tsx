@@ -6,7 +6,11 @@ import CvAssistantPage from "./pages/cv/CvAssistantPage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
 import MyProfilePage from "./pages/profile/MyProfilePage";
 import AdminLearningPage from "./pages/admin/AdminLearningPage";
-import { AdminAddJobPage, AdminDashboardPage, AdminJobsPage, AdminUsersPage } from "./pages/admin/AdminPendingPages";
+import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
+import AdminUsersPage from "./pages/admin/AdminUsersPage";
+import AdminJobsPage from "./pages/admin/AdminJobsPage";
+import AdminJobFormPage from "./pages/admin/AdminJobFormPage";
+import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
 import ApplicationsPage from "./pages/applications/ApplicationsPage";
 import FindJobsPage from "./pages/jobs/FindJobsPage";
 import JobDetailsPage from "./pages/jobs/JobDetailsPage";
@@ -44,7 +48,9 @@ export default function App() {
       <Route path="/admin" element={admin(<AdminDashboardPage />)} />
       <Route path="/admin/users" element={admin(<AdminUsersPage />)} />
       <Route path="/admin/jobs" element={admin(<AdminJobsPage />)} />
-      <Route path="/admin/jobs/new" element={admin(<AdminAddJobPage />)} />
+      <Route path="/admin/jobs/new" element={admin(<AdminJobFormPage />)} />
+      <Route path="/admin/jobs/:jobId/edit" element={admin(<AdminJobFormPage />)} />
+      <Route path="/admin/categories" element={admin(<AdminCategoriesPage />)} />
       <Route path="/admin/learning" element={admin(<AdminLearningPage />)} />
 
       <Route path="*" element={<RequireAuth><Navigate to="/dashboard" replace /></RequireAuth>} />

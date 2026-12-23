@@ -49,6 +49,7 @@ test("Figma features work end to end against MariaDB", { skip: !enabled }, async
     return { status: response.status, data, type };
   };
 
+  let restoreDeadline = null;
   try {
     const hash = await bcrypt.hash("password-123", 10);
     // ---------------- Sign up: mobile number is optional ----------------
@@ -251,6 +252,11 @@ test("Figma features work end to end against MariaDB", { skip: !enabled }, async
     overview = await call("GET", "/api/cv-assistant", { token });
     assert.equal(overview.data.is_outdated, false);
 
+    // The sample job expires over time; open it for this test and put its date back after.
+    const sample = "demo-junior-frontend-developer-technova";
+    const [[before]] = await db.execute("SELECT deadline_at FROM jobs WHERE slug = ?", [sample]);
+    restoreDeadline = () => db.execute("UPDATE jobs SET deadline_at = ? WHERE slug = ?", [before.deadline_at, sample]);
+    await db.execute("UPDATE jobs SET deadline_at = DATE_ADD(NOW(), INTERVAL 30 DAY) WHERE slug = ?", [sample]);
     const jobs = (await call("GET", "/api/cv-assistant/jobs?q=frontend", { token })).data.jobs;
     const demoJob = jobs.find((j) => j.job_title === "Junior Frontend Developer");
     assert.ok(demoJob);
@@ -419,6 +425,7 @@ test("Figma features work end to end against MariaDB", { skip: !enabled }, async
 
     t.diagnostic("Login, profile, photo/CV, languages, addresses, CV Assistant, roadmap, quiz, admin content and reset-code flows passed.");
   } finally {
+    if (restoreDeadline) await restoreDeadline();
     await new Promise((resolve) => server.close(resolve));
     await db.execute("DELETE FROM careers WHERE slug LIKE ?", [`${careerSlugPrefix}%`]);
     await db.execute("DELETE FROM skills WHERE normalized_name LIKE ?", [`${careerSlugPrefix}%`]);

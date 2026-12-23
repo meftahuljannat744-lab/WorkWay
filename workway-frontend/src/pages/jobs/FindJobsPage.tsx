@@ -105,7 +105,12 @@ export default function FindJobsPage() {
           <div className="filter-group">
             <h3>Job category</h3>
             <Select small aria-label="Job category" placeholder="All categories" value={category} onChange={(e) => resetPage(setCategory)(e.target.value)}>
-              {categories.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              {categories.map((x) => (x.children?.length ? (
+                <optgroup key={x.id} label={x.name}>
+                  <option value={x.id}>{x.name}</option>
+                  {x.children.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </optgroup>
+              ) : <option key={x.id} value={x.id}>{x.name}</option>))}
             </Select>
           </div>
           <div className="filter-group">

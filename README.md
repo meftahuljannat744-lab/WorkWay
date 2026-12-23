@@ -1,6 +1,6 @@
 # WorkWay
 
-WorkWay is an AI-assisted job platform for job seekers in Bangladesh. A job seeker builds a profile, gets feedback on their CV, compares their CV with a job, and follows a learning roadmap with unit quizzes for the career they want. Admins manage the learning content.
+WorkWay is an AI-assisted job platform for job seekers in Bangladesh, in every profession (health, education, business, engineering, agriculture, law, hospitality, technology and more). A job seeker builds a profile, gets feedback on their CV, compares their CV with a job, and follows a learning roadmap with unit quizzes for the career they want. Admins manage the learning content.
 
 This repository holds the whole app:
 
@@ -14,7 +14,7 @@ The Figma design is the only UI reference. The API is documented in [`docs/API.m
 
 ## 1. Project overview and features
 
-WorkWay is designed for laptop and desktop screens (the Figma frames are 1440 px wide).
+WorkWay is designed for laptop and desktop screens (the Figma frames are 1440 px wide) and also adapts to phones.
 
 **Job seeker**
 * Sign up (mobile number not needed), verify email with a 6-digit code, log in with "Remember me", and reset a forgotten password with an emailed code.
@@ -28,9 +28,12 @@ WorkWay is designed for laptop and desktop screens (the Figma frames are 1440 px
 
 **Admin**
 * Learning Content: add and edit careers, required skills, units, resources and quizzes; publish or unpublish units; reorder units by dragging.
-* Admin dashboard: learning numbers (active roadmaps and published units).
+* Dashboard: user, job, application and learning numbers, new users in the last 7 days and jobs closing soon.
+* Users: search, filter, suspend and restore.
+* Jobs: add, edit, publish, unpublish, archive and delete, with "Fill in with AI".
+* Categories: add, rename, hide and delete job categories, subcategories and industries, with no code change.
 
-**Screens whose backend is not built yet** are the admin Users, admin Jobs / Add Job and the admin dashboard numbers. They are fully designed in the frontend but show a clear "Not connected yet" note. See [section 16](#16-pending-backend-features).
+**All professions:** 27 job categories with subcategories, industries and skills come with the app. Job seekers can follow up to 10 fields; "Best match" ranks jobs from those fields (and from the career goal's field) higher.
 
 ## 2. Tech stack
 
@@ -64,7 +67,7 @@ WorkWay/
    ├─ vite.config.ts                dev server + /api proxy to the backend
    ├─ .env.example                  copy to .env
    └─ src/
-      ├─ api/          client.ts (fetch + token), services.ts (real endpoints), pending.ts (APIs not built yet)
+      ├─ api/          client.ts (fetch + token), services.ts (all endpoints)
       ├─ context/      AuthContext (login session), ToastContext (messages)
       ├─ components/   ui/ (buttons, inputs, cards…), layout/ (sidebar, top bar, route guards)
       ├─ pages/        auth/, profile/, dashboard/, cv/, learning/, jobs/, admin/
@@ -201,12 +204,12 @@ Set `AUTO_MIGRATE=false` in `.env` to turn the automatic step off.
 
 **Adding a migration (for developers)**
 
-1. Create the next numbered file, for example `workway-backend/database/migrations/006_add_company_logo.sql`. Write plain SQL statements (no `DELIMITER` blocks).
+1. Create the next numbered file, for example `workway-backend/database/migrations/007_add_company_logo.sql`. Write plain SQL statements (no `DELIMITER` blocks).
 2. Prefer repeatable statements (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`).
 3. Run `npm run migrate` and check it worked, then commit the file with your code.
 4. **Never edit a migration that is already on `main`.** The backend warns if a recorded file changed and will not run it again; put the change in a new numbered file. Two files with the same number stop the backend with a message, so pull before choosing a number.
 
-Why migration 004 exists: the Figma "Add application" screen lets a job seeker track a job they applied for on a company site, a job portal or a newspaper by typing the title and company. Those jobs are not in the `jobs` table, so `applications.job_id` had to become optional. Admin job creation is not built yet, so jobs only exist through seed 004 (or SQL) for now.
+Why migration 004 exists: the Figma "Add application" screen lets a job seeker track a job they applied for on a company site, a job portal or a newspaper by typing the title and company. Those jobs are not in the `jobs` table, so `applications.job_id` had to become optional. Admins add real jobs in Admin > Jobs. Seeds 004 and 006 add fictional demo jobs (set `SEED_DEMO_DATA=false` to skip them on a new database).
 
 **Make an admin account:** sign up in the app as usual, then run this in phpMyAdmin → SQL (select the `workway` database first, and use your own email):
 
@@ -295,31 +298,24 @@ Built and connected to the real backend (tested end to end):
 * CV Assistant: general feedback, compare with a job, view and replace the CV.
 * Learning Roadmap: choose career, preview, generate, tick resources, skill gap, unit quiz with result and unlock.
 * Admin Learning Content: careers, skills, units, resources, quizzes, publish, drag-to-reorder.
-* Admin dashboard learning card.
+* Admin Dashboard, Users, Jobs, Add/Edit Job and Categories.
 
-## 15. Frontend screens waiting for a backend
+## 15. All-profession support
 
-These admin screens are fully built from Figma (layout, filters, forms, empty states). They do **not** show fake data or fake "saved" messages. Each shows a "Not connected yet" note naming the API it needs, and their save buttons are disabled.
+* `job_categories` holds two levels (category, subcategory) plus industries; admins manage them in Admin > Categories.
+* A career belongs to a category (`careers.category_id`); job seekers' followed fields are in `user_interest_categories`.
+* Demo careers, learning units and jobs for non-IT professions are in seed 006. Their learning content is only a starting example: replace it with real content in Admin > Learning Content.
 
-| Screen | Needs |
-|---|---|
-| Admin Dashboard: user and job numbers, charts | `GET /api/admin/stats` |
-| Admin Users | `/api/admin/users` |
-| Admin Jobs, Add Job (incl. "Fill in with AI") | `/api/admin/jobs`, `POST /api/admin/jobs/ai-suggest` |
+## 16. Known limits
 
-## 16. Pending backend features
-
-These APIs do not exist yet (they belong to the admin side). The database tables for them are already in the base schema. The suggested endpoints, screens and tables are listed in `workway-frontend/src/api/pending.ts`.
-
-1. Admin statistics
-2. Admin user management (`users`, `user_status_history`)
-3. Admin job management and AI job suggestions (`jobs`, `job_skills`, `job_ai_analysis`, `job_status_history`)
-
-Areas (thanas) are not seeded yet, so the Area field in addresses is optional. The "Source: ..." line on Job Details in the Figma is not shown because the `jobs` table has no source column; the page shows "Added <date>" instead.
+* Job recommendations and match scores are calculated by rules from skills and followed fields, not by an AI model.
+* Areas (thanas) are not seeded, so the Area field in addresses is optional.
+* The backend supports Google sign-in, but the login screen has no Google button.
+* Real emails need `EMAIL_USER` and `EMAIL_APP_PASSWORD`; without them, development mode prints codes in the backend terminal.
 
 ### AI features
 
-The CV Assistant (general feedback and "Compare with a job" tailoring) calls a real AI model when `AI_API_KEY` is set in `workway-backend/.env`; the key stays on the server and is never sent to the browser. If the key is empty, or the provider fails, times out, is rate limited or returns invalid output, the screen still works with the built-in rule-based feedback, and every AI call is logged in `ai_processing_logs`. Job matching is rule-based by design (it must give the same number on every screen).
+The CV Assistant (general feedback and "Compare with a job" tailoring) and the admin "Fill in with AI" button call a real AI model when `AI_API_KEY` is set in `workway-backend/.env`; the key stays on the server and is never sent to the browser. If the key is empty, or the provider fails, times out, is rate limited or returns invalid output, the screen still works with the built-in rule-based results, and every AI call is logged in `ai_processing_logs`. Job matching is rule-based by design (it must give the same number on every screen).
 
 ## 17. Instructions for team members
 
@@ -344,12 +340,11 @@ git push -u origin feature/your-feature-name
 
 Then open a Pull Request on GitHub, ask a teammate to review it, and merge it into `main`. Do not push straight to `main`.
 
-### Connecting a pending screen to a new API
+### Adding a new API
 
 1. Build the endpoint in `workway-backend/routes/` and add it to `docs/API.md`.
 2. Add a typed function for it in `workway-frontend/src/api/services.ts`.
-3. On the screen (for example the admin pages in `src/pages/admin/`), replace the `<PendingNote>` and the empty state with the real data, and enable the disabled buttons.
-4. Remove that entry from `src/api/pending.ts`.
+3. Use it on the screen.
 
 ### Rules
 

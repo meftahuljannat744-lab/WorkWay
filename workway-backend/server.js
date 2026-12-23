@@ -16,6 +16,8 @@ const dashboardRoutes = require("./routes/dashboardRoutes");
 const cvAssistantRoutes = require("./routes/cvAssistantRoutes");
 const learningRoutes = require("./routes/learningRoutes");
 const adminLearningRoutes = require("./routes/adminLearningRoutes");
+const adminRoutes = require("./routes/adminRoutes");
+const categoryRoutes = require("./routes/categoryRoutes");
 
 console.log("AUTH ROUTE FILE:", require.resolve("./routes/authRoutes"));
 console.log("PROFILE ROUTE FILE:", require.resolve("./routes/profileRoutes"));
@@ -89,6 +91,8 @@ app.use("/api/otp", otpRoutes);
 app.use("/api/cv-assistant", cvAssistantRoutes);
 app.use("/api/learning", learningRoutes);
 app.use("/api/admin/learning", adminLearningRoutes);
+// Admin dashboard, users, jobs and categories.
+app.use("/api/admin", adminRoutes);
 
 // User-side job features. Mounted before the generic /api profile routers below.
 app.use("/api/jobs", jobsRouter);
@@ -104,6 +108,7 @@ app.use("/api/dashboard", dashboardRoutes);
 // ==========================================
 
 // Photo, CV, languages, addresses and dropdown catalogues (authenticated per route).
+app.use("/api", categoryRoutes);
 app.use("/api", profileExtraRoutes);
 app.use("/api", profileRoutes);
 

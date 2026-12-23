@@ -91,7 +91,7 @@ export const ENTRY_CONFIG: Record<EntryKind, { title: string; noun: string; sect
     fields: [
       { name: "institution", label: "Institution", required: true, placeholder: "Your university or college", max: 190 },
       { name: "degree", label: "Degree", placeholder: "e.g. BSc, HSC", half: true, max: 150 },
-      { name: "field_of_study", label: "Field of study", placeholder: "e.g. Computer Science & Engineering", half: true, max: 150 },
+      { name: "field_of_study", label: "Field of study", placeholder: "e.g. Economics, Nursing, Civil Engineering", half: true, max: 150 },
       { name: "start_date", label: "Start date", kind: "month", half: true },
       { name: "end_date", label: "End date", kind: "month", half: true },
       { name: "is_current", label: "Currently studying here", kind: "checkbox" },
@@ -108,7 +108,7 @@ export const ENTRY_CONFIG: Record<EntryKind, { title: string; noun: string; sect
     range: ["start_date", "end_date"],
     fields: [
       { name: "organization_name", label: "Organization", required: true, placeholder: "Company or organization", half: true, max: 190 },
-      { name: "job_title", label: "Job title", required: true, placeholder: "e.g. Frontend Intern", half: true, max: 150 },
+      { name: "job_title", label: "Job title", required: true, placeholder: "e.g. Teaching Assistant, Intern", half: true, max: 150 },
       { name: "employment_type", label: "Employment type", kind: "select", placeholder: "e.g. Internship, Part-time", half: true },
       { name: "location_text", label: "Location", placeholder: "e.g. Dhaka", half: true, max: 190 },
       { name: "start_date", label: "Start date", kind: "month", half: true },
@@ -125,9 +125,9 @@ export const ENTRY_CONFIG: Record<EntryKind, { title: string; noun: string; sect
     tone: "purple",
     range: ["start_date", "end_date"],
     fields: [
-      { name: "title", label: "Project title", required: true, placeholder: "e.g. Expense tracker web app", max: 190 },
+      { name: "title", label: "Project title", required: true, placeholder: "e.g. Community health survey", max: 190 },
       { name: "project_url", label: "Project URL", kind: "url", placeholder: "https://", icon: LuLink, half: true, max: 500 },
-      { name: "repository_url", label: "Repository URL", kind: "url", placeholder: "https://github.com/...", icon: LuGitBranch, half: true, max: 500 },
+      { name: "repository_url", label: "Work sample URL", kind: "url", placeholder: "https://", icon: LuGitBranch, half: true, max: 500 },
       { name: "start_date", label: "Start date", kind: "month", half: true },
       { name: "end_date", label: "End date", kind: "month", half: true },
       { name: "description", label: "Description", kind: "textarea", placeholder: "What the project does and your role (optional)", max: 3000 }
@@ -141,8 +141,8 @@ export const ENTRY_CONFIG: Record<EntryKind, { title: string; noun: string; sect
     tone: "rose",
     range: ["issue_date", "expiry_date"],
     fields: [
-      { name: "name", label: "Certification name", required: true, placeholder: "e.g. Responsive Web Design", max: 190 },
-      { name: "issuing_organization", label: "Issuing organization", placeholder: "e.g. freeCodeCamp", half: true, max: 190 },
+      { name: "name", label: "Certification name", required: true, placeholder: "e.g. First Aid Training", max: 190 },
+      { name: "issuing_organization", label: "Issuing organization", placeholder: "e.g. Bangladesh Red Crescent", half: true, max: 190 },
       { name: "credential_id", label: "Credential ID", placeholder: "Optional", half: true, max: 150 },
       { name: "issue_date", label: "Issue date", kind: "month", half: true },
       { name: "expiry_date", label: "Expiry date", kind: "month", placeholder: "MM / YYYY (if any)", half: true },

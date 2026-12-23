@@ -1,8 +1,7 @@
 // Reusable building blocks that mirror the WorkWay Figma components.
 import { forwardRef, useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { LuCheck, LuChevronDown, LuCircleAlert, LuInfo, LuCircleCheck, LuPlug, LuX } from "react-icons/lu";
+import { LuCheck, LuChevronDown, LuCircleAlert, LuInfo, LuCircleCheck, LuX } from "react-icons/lu";
 import type { IconType } from "react-icons";
-import { PENDING } from "../../api/pending";
 
 const cx = (...c: unknown[]) => c.filter(Boolean).join(" ");
 
@@ -242,24 +241,6 @@ export function Notice({ kind = "info", children, compact, action }: { kind?: "i
     </div>
   );
 }
-
-/** Marks a screen or section whose backend API is still to be built. */
-export function PendingNote({ feature, children }: { feature: keyof typeof PENDING; children?: ReactNode }) {
-  const f = PENDING[feature];
-  return (
-    <div className="pending-note">
-      <LuPlug aria-hidden />
-      <div>
-        <b>Not connected yet:</b> {children || `${f.title} needs a backend API before it can show real data.`}{" "}
-        <span className="c-txt3">Planned: <code>{f.endpoints[0].split("?")[0]}</code></span>
-      </div>
-    </div>
-  );
-}
-
-export const PendingBadge = ({ children = "Coming soon" }: { children?: ReactNode }) => (
-  <span className="pending-badge"><LuPlug style={{ width: 12, height: 12 }} />{children}</span>
-);
 
 export function EmptyState({ icon: Icon, title, text, action }: { icon: IconType; title: ReactNode; text?: ReactNode; action?: ReactNode }) {
   return (
