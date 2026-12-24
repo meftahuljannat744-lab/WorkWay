@@ -9,6 +9,8 @@ const pool = mysql.createPool({
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
+  // Hosted databases usually require TLS.
+  ...(process.env.DB_SSL === "true" ? { ssl: { minVersion: "TLSv1.2" } } : {}),
 
   waitForConnections: true,
   connectionLimit: 10,

@@ -381,3 +381,8 @@ Set `AI_API_KEY`, and optionally `AI_BASE_URL` and `AI_MODEL`, in `.env`. Any Op
 * `POST /admin/jobs/ai-suggest { description }` – `{ source: "AI" | "RULES", suggestions }`
 * `GET /admin/categories`, `POST /admin/categories { name, kind: "category" | "industry", parent_id? }`, `PUT /admin/categories/:id { name?, is_active? }`, `DELETE /admin/categories/:id` (only when unused)
 * `POST` and `PUT /admin/learning/careers` accept `category_id`.
+
+## Sign-in settings and job recommendations
+- `GET /api/auth/config` (public): `{ google_client_id }`, `null` when Google sign-in is not configured.
+- `POST /api/jobs/recommendations` (signed in): `{ engine: "AI" | "RULES", recommendations: [...] }`, at most 5 jobs.
+  The AI receives skills and followed fields only, and any job ID it returns that was not offered is dropped.

@@ -133,7 +133,7 @@ Then open `workway-backend/.env` and set:
 | `JWT_SECRET` | any random text of at least 32 characters |
 | `APP_BASE_URL` | `http://localhost:5173` (the frontend; used in password-reset links) |
 | `EMAIL_USER`, `EMAIL_APP_PASSWORD` | a Gmail address and a Google App Password. **For local testing, leave both empty**: then the email code is printed in the backend terminal instead of being emailed. |
-| `GOOGLE_CLIENT_ID` | not used by the frontend; any value is fine |
+| `GOOGLE_CLIENT_ID` | optional. Set a Google OAuth web client ID (authorised origin `http://localhost:5173`) to show "Sign in with Google". |
 | `UPLOAD_DIR` | leave empty to use `workway-backend/uploads` |
 | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS` | optional. Leave `AI_API_KEY` empty to use the built-in rule-based CV feedback. |
 
@@ -308,9 +308,11 @@ Built and connected to the real backend (tested end to end):
 
 ## 16. Known limits
 
-* Job recommendations and match scores are calculated by rules from skills and followed fields, not by an AI model.
+* Match scores are calculated by rules. "Recommend jobs for me" uses AI only when `AI_API_KEY` is set.
+* Roadmaps and skill gaps come from the content admins add.
 * Areas (thanas) are not seeded, so the Area field in addresses is optional.
-* The backend supports Google sign-in, but the login screen has no Google button.
+* Google sign-in, real email and AI need your own keys. Check them with `npm run check:services` in `workway-backend`.
+* To put the app online, see `docs/DEPLOY.md`.
 * Real emails need `EMAIL_USER` and `EMAIL_APP_PASSWORD`; without them, development mode prints codes in the backend terminal.
 
 ### AI features

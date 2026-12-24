@@ -604,6 +604,13 @@ router.post("/reset-password", passwordResetLimiter, async (req, res) => {
   }
 });
 
+// GET: public sign-in settings for the login screen. A client ID is not a secret.
+router.get("/config", (req, res) => {
+  const id = String(process.env.GOOGLE_CLIENT_ID || "").trim();
+  const configured = id.endsWith(".apps.googleusercontent.com") && !id.startsWith("your-");
+  res.json({ success: true, google_client_id: configured ? id : null });
+});
+
 // ==========================================
 // POST: Google Sign-In (Google Identity Services ID token)
 // ==========================================

@@ -7,6 +7,7 @@ type AuthState = {
   loading: boolean;
   photoUrl: string | null;
   login: (email: string, password: string, remember: boolean) => Promise<User>;
+  loginWithGoogle: (credential: string) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   refreshPhoto: () => Promise<void>;
@@ -74,6 +75,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result.user;
   }, [refreshPhoto]);
 
+  const loginWithGoogle = useCallback(async (credential: string) => {
+    const result = await authApi.google(credential);
+    tokenStore.set(result.token, true);
+    setUser(result.user);
+    if (result.user.role === "USER") refreshPhoto();
+    return result.user;
+  }, [refreshPhoto]);
+
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -84,8 +93,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   const value = useMemo(
-    () => ({ user, loading, photoUrl, login, logout, refreshUser, refreshPhoto }),
-    [user, loading, photoUrl, login, logout, refreshUser, refreshPhoto]
+    () => ({ user, loading, photoUrl, login, loginWithGoogle, logout, refreshUser, refreshPhoto }),
+    [user, loading, photoUrl, login, loginWithGoogle, logout, refreshUser, refreshPhoto]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

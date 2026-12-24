@@ -8,6 +8,7 @@ import { useAuth } from "../../context/AuthContext";
 import { AuthShell } from "../../components/layout/Shells";
 import { homeFor } from "../../components/layout/Guards";
 import { Button, Checkbox, Field, Input, Notice } from "../../components/ui";
+import { GoogleSignIn } from "./GoogleSignIn";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -94,6 +95,7 @@ export function LoginPage() {
         </div>
         <Button type="submit" size="lg" block loading={busy} style={{ marginTop: 22 }}>Log in</Button>
       </form>
+      <GoogleSignIn onError={setError} />
       <p className="auth-foot" style={{ marginTop: 27 }}>New to WorkWay? <Link to="/signup">Create an account</Link></p>
       <p className="row gap-6 t-12 c-mute" style={{ marginTop: 45 }}><LuInfo style={{ width: 14, height: 14 }} />Admins use this same page to log in.</p>
     </AuthShell>
