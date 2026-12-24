@@ -860,7 +860,9 @@ router.get("/careers", async (req, res) => {
          id,
          title,
          slug,
-         description
+         description,
+         category_id,
+         (SELECT name FROM job_categories jc WHERE jc.id = careers.category_id) AS category
        FROM careers
        WHERE is_active = 1
        ORDER BY title ASC`

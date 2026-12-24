@@ -46,7 +46,10 @@ const FILE_INFO = {
   "seeds/001_reference_data.sql": { check: "SELECT 1 FROM languages WHERE name = 'Bangla' LIMIT 1" },
   "seeds/002_demo_learning_content.sql": { demo: true, check: "SELECT 1 FROM jobs WHERE slug = 'demo-junior-frontend-developer-technova' LIMIT 1" },
   "seeds/003_job_reference_data.sql": { check: "SELECT 1 FROM job_categories WHERE slug = 'job-category' LIMIT 1" },
-  "seeds/004_demo_jobs.sql": { demo: true, check: "SELECT 1 FROM jobs WHERE slug = 'demo-ui-ux-design-intern-pixelcraft' LIMIT 1" }
+  "seeds/004_demo_jobs.sql": { demo: true, check: "SELECT 1 FROM jobs WHERE slug = 'demo-ui-ux-design-intern-pixelcraft' LIMIT 1" },
+  "migrations/006_all_categories.sql": { check: "SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_interest_categories'" },
+  "seeds/005_all_category_reference.sql": { check: "SELECT 1 FROM job_categories WHERE slug = 'cat-healthcare-medical' LIMIT 1" },
+  "seeds/006_demo_all_categories.sql": { demo: true, check: "SELECT 1 FROM careers WHERE slug = 'staff-nurse' LIMIT 1" }
 };
 
 function columnCheck(table, column) {

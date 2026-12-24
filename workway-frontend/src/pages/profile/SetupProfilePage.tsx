@@ -8,6 +8,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { SimpleTopBar } from "../../components/layout/Shells";
 import { Button, ErrorState, Field, Input, Loading, Notice, Pill, Select, Textarea } from "../../components/ui";
+import InterestPicker from "./InterestPicker";
 import { AVAILABILITY, GENDERS, fileSize, firstName, formatDate } from "../../lib/format";
 import { openBlob } from "../../lib/hooks";
 import {
@@ -272,7 +273,7 @@ export default function SetupProfilePage() {
               <Input id="full_name" value={form.full_name || ""} onChange={(e) => set("full_name", e.target.value)} maxLength={150} invalid={!!formErrors.full_name} />
             </Field>
             <Field label="Professional title" htmlFor="professional_title">
-              <Input id="professional_title" placeholder="e.g. CSE Student, Junior Developer" value={form.professional_title || ""} onChange={(e) => set("professional_title", e.target.value)} maxLength={180} />
+              <Input id="professional_title" placeholder="e.g. Nursing Student, Junior Accountant" value={form.professional_title || ""} onChange={(e) => set("professional_title", e.target.value)} maxLength={180} />
             </Field>
             <Field label="Email" htmlFor="email">
               <Input id="email" icon={LuMail} value={p.email} disabled />
@@ -310,12 +311,17 @@ export default function SetupProfilePage() {
           {/* -------- 4 Career goal -------- */}
           <SectionHead n={4} title="Career goal" required note="Choose one role from the list. You can change it later." />
           <Select icon={LuTarget} value={data.goal ? String(data.goal.career_id) : ""} onChange={(e) => changeGoal(e.target.value)} placeholder="Choose a career" aria-label="Career goal">
-            {data.careers.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+            {Array.from(new Set(data.careers.map((c) => c.category || "Other"))).sort().map((group) => (
+              <optgroup key={group} label={group}>
+                {data.careers.filter((c) => (c.category || "Other") === group).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+              </optgroup>
+            ))}
           </Select>
           {goal?.description && (
             <div className="goal-desc"><LuInfo />{goal.description}</div>
           )}
           {data.careers.length === 0 && <div style={{ marginTop: 12 }}><Notice kind="info" compact>No careers have been added yet. An admin adds them in Learning Content.</Notice></div>}
+          <InterestPicker />
 
           <div className="sp-optional"><span>OPTIONAL — HELPS YOU GET BETTER MATCHES</span></div>
 

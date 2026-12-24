@@ -361,3 +361,23 @@ Set `AI_API_KEY`, and optionally `AI_BASE_URL` and `AI_MODEL`, in `.env`. Any Op
 * Every AI call is recorded in `ai_processing_logs`.
 * The key is read only by the backend. It is never returned by any endpoint or included in the frontend.
 * If the provider fails, times out (`AI_TIMEOUT_MS`), is rate limited or returns invalid JSON, the response is still `200` with rule-based feedback (`engine: "RULES"`).
+
+---
+
+## Categories and interests (signed in)
+
+* `GET /categories` – `{ categories: [{ id, name, children: [...] }], industries: [...] }` (active only).
+* `GET /interest-categories`, `PUT /interest-categories { category_ids }` (up to 10).
+* `GET /jobs/filters` now returns subcategories as `categories[].children`.
+* `GET /learning/careers` and `GET /careers` include `category_id` and `category`.
+
+## Admin (role ADMIN)
+
+* `GET /admin/stats`
+* `GET /admin/users?status=&q=&page=`, `PUT /admin/users/:id/status { account_status: "ACTIVE" | "SUSPENDED", reason? }`
+* `GET /admin/jobs?status=&q=&page=`, `GET /admin/jobs/:id`
+* `POST /admin/jobs`, `PUT /admin/jobs/:id` – `job_title`, `company_name`, `description`, `requirements`, `responsibilities`, `benefits`, `application_url`, `category_id`, `industry_id`, `employment_type`, `work_mode`, `experience` (`fresher`, `1-2`, `3+`), `location`, `salary_min`, `salary_max`, `deadline`, `education`, `source_name`, `skills: [{ name, importance }]`, `status` (`DRAFT` or `PUBLISHED`). Publishing needs a description, category, application URL and a deadline that has not passed.
+* `PUT /admin/jobs/:id/status { status: "DRAFT" | "PUBLISHED" | "ARCHIVED" }`, `DELETE /admin/jobs/:id` (soft delete)
+* `POST /admin/jobs/ai-suggest { description }` – `{ source: "AI" | "RULES", suggestions }`
+* `GET /admin/categories`, `POST /admin/categories { name, kind: "category" | "industry", parent_id? }`, `PUT /admin/categories/:id { name?, is_active? }`, `DELETE /admin/categories/:id` (only when unused)
+* `POST` and `PUT /admin/learning/careers` accept `category_id`.

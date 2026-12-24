@@ -160,8 +160,8 @@ export default function ApplicationModal({ application, prefill, focusInterview,
         <div className="app-form">
           {editing && error && <Notice kind="error" compact>{error}</Notice>}
           <div className="form-row half">
-            <Field label="Job title" required><Input placeholder="e.g. Frontend Developer Intern" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} /></Field>
-            <Field label="Company" required><Input placeholder="e.g. TechNova Ltd." value={company} onChange={(e) => setCompany(e.target.value)} maxLength={190} /></Field>
+            <Field label="Job title" required><Input placeholder="e.g. Management Trainee" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} /></Field>
+            <Field label="Company" required><Input placeholder="e.g. organisation name" value={company} onChange={(e) => setCompany(e.target.value)} maxLength={190} /></Field>
           </div>
           <div className="form-row half">
             <Field label="Applied via">

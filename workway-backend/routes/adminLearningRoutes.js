@@ -7,6 +7,7 @@ const db = require("../config/database");
 const authMiddleware = require("../middleware/authMiddleware");
 const adminMiddleware = require("../middleware/adminMiddleware");
 const { validateFields, sendValidationError, toPositiveInt } = require("../utils/validation");
+const { findInTree } = require("../services/categoryService");
 
 const router = express.Router();
 router.use(authMiddleware, adminMiddleware);
@@ -72,13 +73,15 @@ async function unitCareerSkillCheck(careerId, skillId) {
 const CAREER_RULES = {
   title: { type: "string", max: 180, required: true },
   description: { type: "text", max: 2000 },
+  category_id: { type: "int" },
   is_active: { type: "bool" }
 };
 
 router.get("/careers", async (req, res) => {
   try {
     const [rows] = await db.execute(
-      `SELECT c.id, c.title, c.slug, c.description, c.is_active,
+      `SELECT c.id, c.title, c.slug, c.description, c.is_active, c.category_id,
+              (SELECT name FROM job_categories jc WHERE jc.id = c.category_id) AS category,
               (SELECT COUNT(*) FROM roadmap_units u WHERE u.career_id = c.id) AS units_count,
               (SELECT COUNT(*) FROM roadmap_units u WHERE u.career_id = c.id AND u.publish_status = 'PUBLISHED') AS published_units_count,
               (SELECT COUNT(DISTINCT r.user_id) FROM roadmaps r WHERE r.career_id = c.id AND r.roadmap_status <> 'ARCHIVED') AS learners_count
@@ -95,10 +98,14 @@ router.post("/careers", async (req, res) => {
     const { errors, values } = validateFields(req.body, CAREER_RULES);
     if (errors.length) return sendValidationError(res, errors);
 
+    if (values.category_id && !(await findInTree("category", values.category_id))) {
+      return sendValidationError(res, ["Choose a category from the list."]);
+    }
+
     const slug = await uniqueSlug(values.title);
     const [result] = await db.execute(
-      "INSERT INTO careers (title, slug, description, is_active) VALUES (?, ?, ?, ?)",
-      [values.title, slug, values.description ?? null, values.is_active ?? 1]
+      "INSERT INTO careers (title, slug, description, category_id, is_active) VALUES (?, ?, ?, ?, ?)",
+      [values.title, slug, values.description ?? null, values.category_id ?? null, values.is_active ?? 1]
     );
     return res.status(201).json({ success: true, message: "Career added.", career: { id: result.insertId, slug } });
   } catch (error) {
@@ -112,7 +119,7 @@ router.get("/careers/:careerId", async (req, res) => {
     if (!careerId) return badId(res, "career");
 
     const [[career]] = await db.execute(
-      "SELECT id, title, slug, description, is_active FROM careers WHERE id = ?",
+      "SELECT id, title, slug, description, category_id, is_active FROM careers WHERE id = ?",
       [careerId]
     );
     if (!career) return res.status(404).json({ success: false, message: "Career not found." });
@@ -153,6 +160,10 @@ router.put("/careers/:careerId", async (req, res) => {
       updates.push("title = ?", "slug = ?");
       params.push(values.title, await uniqueSlug(values.title, careerId));
     }
+    if (values.category_id && !(await findInTree("category", values.category_id))) {
+      return sendValidationError(res, ["Choose a category from the list."]);
+    }
+    if (values.category_id !== undefined) { updates.push("category_id = ?"); params.push(values.category_id); }
     if (values.description !== undefined) { updates.push("description = ?"); params.push(values.description); }
     if (values.is_active !== undefined) { updates.push("is_active = ?"); params.push(values.is_active); }
 

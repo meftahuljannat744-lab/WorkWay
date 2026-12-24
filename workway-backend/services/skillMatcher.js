@@ -12,7 +12,13 @@ const ALIASES = {
   "javascript": ["es6"],
   "ms excel": ["excel", "microsoft excel"],
   "postgresql": ["postgres"],
-  "ui/ux design": ["ui/ux", "ux design", "ui design"]
+  "ui/ux design": ["ui/ux", "ux design", "ui design"],
+  "monitoring and evaluation": ["m&e", "monitoring & evaluation"],
+  "customer relationship management": ["crm"],
+  "seo": ["search engine optimisation", "search engine optimization"],
+  "taxation": ["vat and tax", "income tax"],
+  "gis mapping": ["gis"],
+  "spoken english": ["english communication", "fluent english"]
 };
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

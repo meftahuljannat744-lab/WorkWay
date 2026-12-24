@@ -102,14 +102,15 @@ async function getSkillGap(userId, careerId, knownSkills) {
 async function listCareers(userId, search) {
   const like = `%${String(search || "").replace(/[%_\\]/g, "\\$&")}%`;
   const [rows] = await db.execute(
-    `SELECT c.id, c.title, c.slug, c.description,
+    `SELECT c.id, c.title, c.slug, c.description, c.category_id,
+            (SELECT name FROM job_categories jc WHERE jc.id = c.category_id) AS category,
             (SELECT COUNT(*) FROM roadmap_units u
               WHERE u.career_id = c.id AND u.publish_status = 'PUBLISHED') AS units_count,
             (SELECT COUNT(*) FROM career_required_skills crs WHERE crs.career_id = c.id) AS skills_count
      FROM careers c
-     WHERE c.is_active = 1 ${search ? "AND c.title LIKE ?" : ""}
+     WHERE c.is_active = 1 ${search ? "AND (c.title LIKE ? OR c.category_id IN (SELECT id FROM job_categories WHERE name LIKE ?))" : ""}
      ORDER BY c.title ASC`,
-    search ? [like] : []
+    search ? [like, like] : []
   );
 
   const [[goal]] = await db.execute("SELECT career_id FROM user_career_goals WHERE user_id = ? LIMIT 1", [userId]);
@@ -120,6 +121,8 @@ async function listCareers(userId, search) {
     title: c.title,
     slug: c.slug,
     description: c.description,
+    category_id: c.category_id ? Number(c.category_id) : null,
+    category: c.category || null,
     units_count: Number(c.units_count),
     skills_count: Number(c.skills_count),
     has_roadmap_content: Number(c.units_count) > 0,

@@ -59,7 +59,7 @@ export function ChooseCareerPage() {
 
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return (careers.data || []).filter((c) => !term || c.title.toLowerCase().includes(term) || (c.description || "").toLowerCase().includes(term));
+    return (careers.data || []).filter((c) => !term || c.title.toLowerCase().includes(term) || (c.description || "").toLowerCase().includes(term) || (c.category || "").toLowerCase().includes(term));
   }, [careers.data, q]);
 
   const generate = async () => {
@@ -82,7 +82,7 @@ export function ChooseCareerPage() {
     <AppShell title="Learning Roadmap">
       <PageHeader title="Choose your target career" sub="Pick the role you're aiming for. We'll compare it with your skills and build a roadmap." />
       <div style={{ width: 420, marginTop: 12 }}>
-        <Input icon={LuSearch} placeholder="Search other roles, e.g. Mobile App Developer" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search careers" />
+        <Input icon={LuSearch} placeholder="Search a role or field, e.g. Teacher or Healthcare" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search careers" />
       </div>
 
       {careers.error && <div style={{ marginTop: 20 }}><ErrorState message={careers.error} onRetry={careers.reload} /></div>}
@@ -97,6 +97,7 @@ export function ChooseCareerPage() {
                   <span className="role-icon"><Icon /></span>
                   {active && <LuCircleCheck className="role-check" />}
                   <b>{c.title}</b>
+                  {c.category && <span className="t-12 c-txt3">{c.category}</span>}
                   <small>{c.description}</small>
                   {!c.has_roadmap_content && <span className="role-soon">Units coming soon</span>}
                 </button>

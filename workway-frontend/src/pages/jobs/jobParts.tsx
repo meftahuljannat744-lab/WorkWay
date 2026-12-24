@@ -1,7 +1,7 @@
 // Pieces shared by Find Jobs, Saved Jobs, Job Details and the Dashboard.
 import { Link } from "react-router-dom";
 import {
-  LuBookmark, LuBriefcase, LuBuilding2, LuCalculator, LuCheck, LuChartBar, LuCode, LuGraduationCap, LuHeadset, LuPenLine, LuPenTool, LuPlus, LuTrendingUp, LuWrench
+  LuBookmark, LuBriefcase, LuBuilding2, LuCalculator, LuCheck, LuChartBar, LuCode, LuGraduationCap, LuHeadset, LuPenLine, LuPenTool, LuPlus, LuTrendingUp, LuWrench, LuFactory, LuFlaskConical, LuHandHeart, LuHardHat, LuHeartPulse, LuLandmark, LuMegaphone, LuPalette, LuScale, LuSprout, LuTruck, LuUsers, LuUtensils
 } from "react-icons/lu";
 import type { IconType } from "react-icons";
 import type { JobItem, JobSkillChip } from "../../api/services";
@@ -19,7 +19,23 @@ const CATEGORY_LOOK: Record<string, [IconType, Tone]> = {
   Admin: [LuBuilding2, "slate"],
   "Content & Writing": [LuPenLine, "purple"],
   Engineering: [LuWrench, "amber"],
-  "Education & Training": [LuGraduationCap, "blue"]
+  "Education & Training": [LuGraduationCap, "blue"],
+  "Healthcare & Medical": [LuHeartPulse, "rose"],
+  "Finance & Banking": [LuLandmark, "green"],
+  "Business & Management": [LuBriefcase, "blue"],
+  Marketing: [LuMegaphone, "purple"],
+  "Human Resources": [LuUsers, "teal"],
+  "Government & Public Sector": [LuLandmark, "slate"],
+  "Creative Arts & Media": [LuPalette, "rose"],
+  "Agriculture & Environment": [LuSprout, "green"],
+  "Law & Legal": [LuScale, "amber"],
+  "Hospitality & Tourism": [LuUtensils, "amber"],
+  "Manufacturing & Production": [LuFactory, "slate"],
+  "NGO & Development": [LuHandHeart, "teal"],
+  "Research & Science": [LuFlaskConical, "purple"],
+  "Logistics & Supply Chain": [LuTruck, "blue"],
+  "Construction & Architecture": [LuHardHat, "amber"],
+  "Skilled Trades": [LuWrench, "slate"]
 };
 
 export const jobLook = (category: string | null): [IconType, Tone] => (category && CATEGORY_LOOK[category]) || [LuBriefcase, "slate"];

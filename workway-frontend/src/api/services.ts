@@ -68,7 +68,7 @@ export type Project = { id: number; title: string; description: string | null; p
 export type Certification = { id: number; name: string; issuing_organization: string | null; issue_date: string | null; expiry_date: string | null; credential_id: string | null; credential_url: string | null };
 export type UserSkill = { skill_id: number; skill_name: string; proficiency: string | null; years_experience: string | null; category_name: string | null };
 export type CatalogSkill = { id: number; name: string; category_name: string | null };
-export type Career = { id: number; title: string; slug: string; description: string | null };
+export type Career = { id: number; title: string; slug: string; description: string | null; category_id?: number | null; category?: string | null };
 export type CvMeta = { document_id: number; cv_version_id: number | null; version_number?: number; file_name: string; mime_type?: string; file_size: number; uploaded_at: string };
 export type UserLanguage = { language_id: number; name: string; proficiency: string | null };
 export type Address = {
@@ -259,7 +259,7 @@ export type AdminUnitDetail = {
 
 export const adminLearningApi = {
   careers: () => api.get<{ careers: AdminCareer[] }>("/admin/learning/careers").then((r) => r.careers),
-  createCareer: (body: { title: string; description?: string; is_active?: boolean }) => api.post<{ career: { id: number } }>("/admin/learning/careers", body),
+  createCareer: (body: { title: string; description?: string; category_id?: number | null; is_active?: boolean }) => api.post<{ career: { id: number } }>("/admin/learning/careers", body),
   updateCareer: (id: number, body: Record<string, unknown>) => api.put(`/admin/learning/careers/${id}`, body),
   career: (id: number) =>
     api.get<{ career: AdminCareer; required_skills: GapSkill[]; units: AdminUnitRow[] }>(`/admin/learning/careers/${id}`),
@@ -325,7 +325,7 @@ export type JobDetails = {
     tips: string[]; note: string | null;
   };
 };
-export type JobFilters = { categories: Option[]; industries: Option[]; employment_types: Option[] };
+export type JobFilters = { categories: (Option & { children?: Option[] })[]; industries: Option[]; employment_types: Option[] };
 export type SavedJobs = { jobs: JobItem[]; total: number; page: number; page_size: number; counts: { all: number; soon: number; expired: number } };
 
 const qs = (params: Record<string, string | number | string[] | undefined>) => {
@@ -417,4 +417,54 @@ export type DashboardData = {
 
 export const dashboardApi = {
   get: () => api.get<DashboardData>("/dashboard")
+};
+
+// ======================= Categories and interests =======================
+export type CategoryOption = { id: number; name: string };
+export const categoriesApi = {
+  tree: () => api.get<{ categories: (CategoryOption & { children: CategoryOption[] })[]; industries: CategoryOption[] }>("/categories"),
+  interests: () => api.get<{ interests: CategoryOption[] }>("/interest-categories").then((r) => r.interests),
+  setInterests: (category_ids: number[]) => api.put<{ interests: CategoryOption[] }>("/interest-categories", { category_ids }).then((r) => r.interests)
+};
+
+// ======================= Admin (screens 19–22 and categories) =======================
+export type AdminStats = {
+  users: { total: number; active: number; new_this_week: number };
+  jobs: { published: number; drafts: number; expiring_soon: number };
+  applications: { total: number; by_status: Record<string, number> };
+  learning: { careers: number; published_units: number; learners: number };
+  expiring_jobs: { id: number; job_title: string; company_name: string; deadline_at: string; days_left: number; saved_by: number }[];
+  new_users: { date: string; total: number }[];
+};
+export type AdminUser = {
+  id: number; full_name: string; email: string; role: "USER" | "ADMIN"; account_status: "PENDING" | "ACTIVE" | "SUSPENDED";
+  email_verified: boolean; created_at: string; last_login_at: string | null; career_goal: string | null;
+};
+export type AdminJobRow = { id: number; job_title: string; company_name: string; category: string | null; deadline_at: string | null; created_at: string; status: "DRAFT" | "PUBLISHED" | "EXPIRED" | "ARCHIVED" | string };
+export type JobSkillInput = { name: string; importance: string };
+export type AdminJobForm = {
+  job_title: string; company_name: string; description: string; requirements: string; responsibilities: string; benefits: string;
+  application_url: string; category_id: number | null; industry_id: number | null; employment_type: string; work_mode: string;
+  experience: string; location: string; salary_min: string | number | null; salary_max: string | number | null;
+  deadline: string; education: string; source_name: string; skills: JobSkillInput[]; job_status?: string;
+};
+export type AdminCategory = { id: number; name: string; is_active: boolean; jobs_count: number; children: AdminCategory[] };
+type Paged = { total: number; page: number; page_size: number; counts: Record<string, number> };
+
+export const adminApi = {
+  stats: () => api.get<AdminStats>("/admin/stats"),
+  users: (query: { status?: string; q?: string; page?: number }) => api.get<Paged & { users: AdminUser[] }>(`/admin/users${qs(query)}`),
+  setUserStatus: (id: number, account_status: "ACTIVE" | "SUSPENDED") => api.put<{ message: string }>(`/admin/users/${id}/status`, { account_status }),
+  jobs: (query: { status?: string; q?: string; page?: number }) => api.get<Paged & { jobs: AdminJobRow[] }>(`/admin/jobs${qs(query)}`),
+  job: (id: number) => api.get<{ job: AdminJobForm }>(`/admin/jobs/${id}`).then((r) => r.job),
+  createJob: (body: Record<string, unknown>) => api.post<{ job: { id: number } }>("/admin/jobs", body),
+  updateJob: (id: number, body: Record<string, unknown>) => api.put<{ job: { id: number } }>(`/admin/jobs/${id}`, body),
+  setJobStatus: (id: number, status: string) => api.put(`/admin/jobs/${id}/status`, { status }),
+  deleteJob: (id: number) => api.del(`/admin/jobs/${id}`),
+  suggest: (description: string) =>
+    api.post<{ suggestions: Partial<AdminJobForm>; source: "AI" | "RULES" }>("/admin/jobs/ai-suggest", { description }),
+  categories: () => api.get<{ categories: AdminCategory[]; industries: AdminCategory[] }>("/admin/categories"),
+  addCategory: (body: { name: string; kind: "category" | "industry"; parent_id?: number }) => api.post("/admin/categories", body),
+  updateCategory: (id: number, body: { name?: string; is_active?: boolean }) => api.put(`/admin/categories/${id}`, body),
+  deleteCategory: (id: number) => api.del(`/admin/categories/${id}`)
 };

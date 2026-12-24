@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LuBell, LuBookmark, LuBriefcase, LuChevronDown, LuClipboardList, LuFileText, LuGraduationCap, LuLayoutDashboard,
-  LuLogOut, LuRoute, LuSearch, LuTarget, LuUserRound, LuUsers, LuUserPen
+  LuLogOut, LuRoute, LuSearch, LuTarget, LuUserRound, LuUsers, LuTags, LuUserPen
 } from "react-icons/lu";
 import { useUnreadCount } from "../../lib/unread";
 import { useAuth } from "../../context/AuthContext";
@@ -70,6 +70,7 @@ const ADMIN_NAV: [string, any, string][] = [
   ["/admin", LuLayoutDashboard, "Dashboard"],
   ["/admin/users", LuUsers, "Users"],
   ["/admin/jobs", LuBriefcase, "Jobs"],
+  ["/admin/categories", LuTags, "Categories"],
   ["/admin/learning", LuGraduationCap, "Learning Content"]
 ];
 

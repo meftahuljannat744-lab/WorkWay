@@ -647,3 +647,75 @@
 .dl-pill.hot { background: var(--red-bg); color: var(--red); }
 .status-bar:not(.empty) { display: flex; gap: 2px; overflow: hidden; }
 .status-bar:not(.empty) span { display: block; height: 100%; min-width: 6px; }
+
+/* ---------------- Admin tables, categories, interests ---------------- */
+.table-scroll { overflow-x: auto; }
+.table.admin-table th { padding-left: 16px; padding-right: 12px; text-align: left; white-space: nowrap; }
+.table.admin-table tbody td { height: 58px; padding: 6px 12px 6px 16px; box-shadow: none; border-top: 1px solid var(--div); }
+.mini-bars { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 16px; min-height: 130px; }
+.mini-bars span { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--txt3); }
+.mini-bars i { display: block; width: 22px; border-radius: 4px; background: var(--k-teal); }
+.category-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 9px 0; border-top: 1px solid var(--div); }
+.category-row.child { padding-left: 28px; }
+.interest-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.interest-chip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; color: var(--txt2); cursor: pointer; }
+.interest-chip.active { border-color: var(--k-teal); background: color-mix(in srgb, var(--k-teal) 12%, #fff); color: var(--txt); font-weight: 600; }
+.row.wrap { flex-wrap: wrap; }
+
+/* ---------------- Small screens (phones) ---------------- */
+@media (max-width: 720px) {
+  .stats, .stats.five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jobs-layout { grid-template-columns: minmax(0, 1fr); }
+  .search-bar { flex-wrap: wrap; }
+  .search-bar > div { width: 100% !important; }
+  .addjob-grid, .addjob-grid.three { grid-template-columns: minmax(0, 1fr); }
+  .role-grid { grid-template-columns: minmax(0, 1fr); }
+  .welcome { flex-wrap: wrap; gap: 12px; }
+}
+
+@media (max-width: 720px) {
+  :root { --gutter: 14px; }
+  .sidebar { flex-basis: 56px; width: 56px; }
+  .sidebar .logo { margin-left: 12px; }
+  .sidebar .nav, .sidebar-foot { padding-left: 4px; padding-right: 4px; }
+  .topbar-title { margin-right: 8px; font-size: 17px; }
+  .page-head { flex-wrap: wrap; }
+  .page-actions { flex-wrap: wrap; }
+  .welcome { padding: 18px 16px; }
+  .welcome-profile { width: 100%; }
+  .welcome-btn { white-space: nowrap; }
+  .welcome .row { flex-wrap: wrap; }
+  .stats, .stats.five { gap: 10px; }
+  .stat, .stats.five .stat { height: auto; min-height: 84px; gap: 10px; padding: 10px; flex-direction: column; align-items: flex-start; }
+  .stat > * { min-width: 0; max-width: 100%; }
+  .stat-icon { width: 36px; height: 36px; }
+  .dash-jobs, .dash-upcoming { height: auto; overflow-x: auto; }
+  .mp-header { flex-wrap: wrap; gap: 14px; padding: 16px; }
+  .mp-header .grow { min-width: 0; overflow-wrap: anywhere; }
+  .mp-completion { width: 100%; }
+  .filter-pills { flex-wrap: wrap; }
+  .addjob { padding-left: 14px; padding-right: 14px; }
+  .addjob-foot { height: auto; flex-wrap: wrap; margin: 20px -14px 0; padding: 12px 14px; }
+}
+
+/* Button rows wrap instead of running off the screen. */
+@media (max-width: 720px) {
+  .job-head-actions, .job-head-actions .row, .content .row.gap-10, .content .row.gap-12, .content .row-between { flex-wrap: wrap; }
+}
+
+@media (max-width: 720px) {
+  .lc-grid { grid-template-columns: minmax(0, 1fr); }
+  .lc-head { flex-wrap: wrap; gap: 10px; }
+  .setup-foot, .setup-foot .row { flex-wrap: wrap; height: auto; }
+  .job-head { flex-wrap: wrap; }
+  .job-head > * { min-width: 0; }
+  .job-head-actions { width: 100%; }
+  .row.gap-10 > .btn, .row.gap-12 > .btn { max-width: 100%; }
+}
+
+@media (max-width: 720px) {
+  .au-head, .au-row { flex-wrap: wrap; height: auto; }
+  .au-summary { flex-wrap: wrap; white-space: normal; min-width: 0; }
+  .lc-detail { padding-left: 14px; padding-right: 14px; overflow-x: auto; }
+  .lc-skills { margin: 0 -14px; padding-left: 14px; padding-right: 14px; }
+}

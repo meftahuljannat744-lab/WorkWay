@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type DragEvent } from "react";
 import { LuChevronDown, LuChevronRight, LuCircleHelp, LuGraduationCap, LuGripVertical, LuLink, LuPlus, LuTrash2, LuX } from "react-icons/lu";
 import { errorMessage } from "../../api/client";
 import {
-  adminLearningApi, profileApi, type AdminCareer, type AdminQuestion, type AdminUnitDetail, type AdminUnitRow, type CatalogSkill, type GapSkill
+  adminLearningApi, categoriesApi, profileApi, type AdminCareer, type AdminQuestion, type AdminUnitDetail, type AdminUnitRow, type CatalogSkill, type GapSkill
 } from "../../api/services";
 import { useToast } from "../../context/ToastContext";
 import { AppShell, PageHeader } from "../../components/layout/Shells";
@@ -16,6 +16,8 @@ function CareerModal({ career, onClose, onSaved }: { career?: AdminCareer; onClo
   const [title, setTitle] = useState(career?.title || "");
   const [description, setDescription] = useState(career?.description || "");
   const [active, setActive] = useState(career ? Boolean(career.is_active) : true);
+  const [categoryId, setCategoryId] = useState(career?.category_id ? String(career.category_id) : "");
+  const tree = useAsync(() => categoriesApi.tree());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const save = async () => {
@@ -23,10 +25,10 @@ function CareerModal({ career, onClose, onSaved }: { career?: AdminCareer; onClo
     setBusy(true);
     try {
       if (career) {
-        await adminLearningApi.updateCareer(career.id, { title: title.trim(), description: description.trim() || null, is_active: active });
+        await adminLearningApi.updateCareer(career.id, { title: title.trim(), description: description.trim() || null, category_id: categoryId ? Number(categoryId) : null, is_active: active });
         onSaved(career.id);
       } else {
-        const res = await adminLearningApi.createCareer({ title: title.trim(), description: description.trim() || undefined, is_active: active });
+        const res = await adminLearningApi.createCareer({ title: title.trim(), description: description.trim() || undefined, category_id: categoryId ? Number(categoryId) : null, is_active: active });
         onSaved(res.career.id);
       }
     } catch (e) {
@@ -39,8 +41,9 @@ function CareerModal({ career, onClose, onSaved }: { career?: AdminCareer; onClo
     <Modal title={career ? "Edit career" : "Add career"} onClose={onClose} footer={<><Button kind="secondary" onClick={onClose}>Cancel</Button><Button onClick={save} loading={busy}>Save</Button></>}>
       <div className="modal-body">
         {error && <Notice kind="error" compact>{error}</Notice>}
-        <Field label="Title" required htmlFor="c-title"><Input id="c-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={180} placeholder="e.g. Mobile App Developer" /></Field>
+        <Field label="Title" required htmlFor="c-title"><Input id="c-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={180} placeholder="e.g. Staff Nurse" /></Field>
         <Field label="Description" htmlFor="c-desc"><Textarea id="c-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} placeholder="One sentence that explains the role" /></Field>
+        <Field label="Field" htmlFor="c-cat"><Select id="c-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} placeholder="Select a field">{tree.data?.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         <Checkbox label="Active — show this career to job seekers" checked={active} onChange={setActive} />
       </div>
     </Modal>
@@ -83,7 +86,7 @@ function SkillsModal({ careerId, current, onClose, onSaved }: { careerId: number
         {error && <Notice kind="error" compact>{error}</Notice>}
         <div className="row gap-10">
           <div className="grow">
-            <Input list="skill-catalog" placeholder="Type a skill, e.g. React" value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())} aria-label="New skill" />
+            <Input list="skill-catalog" placeholder="Type a skill, e.g. Lesson Planning" value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())} aria-label="New skill" />
             <datalist id="skill-catalog">{catalog.map((c) => <option key={c.id} value={c.name} />)}</datalist>
           </div>
           <Button icon={LuPlus} onClick={add}>Add</Button>

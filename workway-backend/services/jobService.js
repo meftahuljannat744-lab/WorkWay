@@ -10,6 +10,7 @@ const { readStoredFile } = require("../utils/fileStorage");
 const { extractPdfText } = require("./cvTextExtractor");
 const { loadSkillCatalog, detectSkills } = require("./skillMatcher");
 const { getCurrentCv } = require("./cvAnalysisService");
+const { categoryTree, preferredCategoryIds } = require("./categoryService");
 
 const CATEGORY_ROOT = "job-category";
 const INDUSTRY_ROOT = "industry";
@@ -325,7 +326,15 @@ async function listJobs(userId, query = {}) {
 
   const page = clampInt(query.page, 1, 1, 100000);
   const pageSize = clampInt(query.page_size, 10, 1, 50);
-  const sort = SORTS[query.sort] || SORTS.match;
+  let sort = SORTS[query.sort] || SORTS.match;
+  // "Best match" also lifts jobs from the fields the person follows or has as a career goal.
+  if (sort === SORTS.match) {
+    const preferred = (await preferredCategoryIds(userId)).filter(Number.isInteger);
+    if (preferred.length) {
+      sort = `(COALESCE(match_percentage, 0) + IF(EXISTS (SELECT 1 FROM job_category_map pm
+                 WHERE pm.job_id = j.id AND pm.category_id IN (${preferred.join(",")})), 25, 0)) DESC, ${SORTS.match}`;
+    }
+  }
   const whereSql = where.join(" AND ");
 
   const baseFrom = `FROM jobs j
@@ -362,15 +371,12 @@ async function listJobs(userId, query = {}) {
 
 // Filter options for the Find Jobs screen.
 async function jobFilters() {
-  const [categories] = await db.execute(
-    `SELECT c.id, c.name, p.slug AS root FROM job_categories c INNER JOIN job_categories p ON p.id = c.parent_id
-     WHERE p.slug IN (?, ?) AND c.is_active = 1 ORDER BY c.name`,
-    [CATEGORY_ROOT, INDUSTRY_ROOT]
-  );
+  const [categories, industries] = await Promise.all([categoryTree("category"), categoryTree("industry")]);
   const [types] = await db.execute("SELECT id, name FROM employment_types ORDER BY id");
+  const option = (c) => ({ id: c.id, name: c.name });
   return {
-    categories: categories.filter((c) => c.root === CATEGORY_ROOT).map((c) => ({ id: Number(c.id), name: c.name })),
-    industries: categories.filter((c) => c.root === INDUSTRY_ROOT).map((c) => ({ id: Number(c.id), name: c.name })),
+    categories: categories.map((c) => ({ ...option(c), children: c.children.map(option) })),
+    industries: industries.map(option),
     employment_types: types.map((t) => ({ id: Number(t.id), name: t.name }))
   };
 }
