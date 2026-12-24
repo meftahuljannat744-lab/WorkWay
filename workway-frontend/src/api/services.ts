@@ -12,6 +12,9 @@ export type User = {
 };
 
 export const authApi = {
+  config: () => request<{ google_client_id: string | null }>("/auth/config", { auth: false }),
+  google: (credential: string) =>
+    request<{ token: string; expiresAt: string; user: User }>("/auth/google", { method: "POST", body: { credential }, auth: false }),
   login: (email: string, password: string, remember_me: boolean) =>
     request<{ token: string; expiresAt: string; user: User }>("/auth/login", {
       method: "POST",

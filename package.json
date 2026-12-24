@@ -1,0 +1,11 @@
+{
+  "name": "workway",
+  "private": true,
+  "scripts": {
+    "build": "npm ci --prefix workway-backend && npm ci --include=dev --prefix workway-frontend && npm run build --prefix workway-frontend",
+    "start": "npm start --prefix workway-backend"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

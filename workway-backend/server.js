@@ -27,8 +27,23 @@ console.log("PROFILE ROUTES IMPORTED SUCCESSFULLY");
 
 const app = express();
 
+// Behind a hosting provider's proxy, needed so login limits apply per visitor.
+if (process.env.TRUST_PROXY === "true") app.set("trust proxy", 1);
+
 app.use(cors());
 app.use(express.json());
+
+// Online hosting (SERVE_FRONTEND=true): this server also serves the built React app,
+// so one service and one address are enough. Off during local development.
+if (process.env.SERVE_FRONTEND === "true") {
+  const path = require("path");
+  const dist = path.join(__dirname, "..", "workway-frontend", "dist");
+  app.use(express.static(dist));
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || req.path === "/api" || req.path.startsWith("/api/") || !req.accepts("html")) return next();
+    res.sendFile(path.join(dist, "index.html"), (error) => error && next());
+  });
+}
 
 // ==========================================
 // HOME ROUTE

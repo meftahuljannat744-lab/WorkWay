@@ -9,6 +9,7 @@ import { Button, Card, Checkbox, EmptyState, ErrorState, Input, Loading, Notice,
 import { useAsync, useDebounced } from "../../lib/hooks";
 import { notifyChanged } from "../../lib/unread";
 import { JobCard, Pager } from "./jobParts";
+import { RecommendedJobs } from "./RecommendedJobs";
 
 const PAGE_SIZE = 10;
 const MODES: [string, string][] = [["remote", "Remote"], ["on-site", "On-site"], ["hybrid", "Hybrid"]];
@@ -161,6 +162,7 @@ export default function FindJobsPage() {
               </select>
             </label>
           </div>
+          <RecommendedJobs />
           <div className="stack" style={{ marginTop: 14 }}>
             {message && <Notice kind="error">{message}</Notice>}
             {jobs.error && !data && <ErrorState message={jobs.error} onRetry={jobs.reload} />}

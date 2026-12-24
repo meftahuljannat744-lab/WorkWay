@@ -13,6 +13,18 @@ const {
   listJobs, jobFilters, getJobDetails, listSavedJobs, saveJob, unsaveJob
 } = require("../services/jobService");
 
+const { rateLimit } = require("express-rate-limit");
+const { recommendJobs } = require("../services/recommendationService");
+
+// AI requests cost money, so each address gets a few per quarter hour.
+const recommendLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many requests. Please try again in a few minutes." }
+});
+
 const jobsRouter = express.Router();
 const savedRouter = express.Router();
 
@@ -35,6 +47,15 @@ jobsRouter.get("/filters", async (req, res) => {
   } catch (error) {
     console.error("Job filters error:", error.message);
     return res.status(500).json({ success: false, message: "Unable to load job filters." });
+  }
+});
+
+jobsRouter.post("/recommendations", recommendLimiter, async (req, res) => {
+  try {
+    return res.json({ success: true, ...(await recommendJobs(req.user.id)) });
+  } catch (error) {
+    console.error("Job recommendations error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to recommend jobs right now." });
   }
 });
 

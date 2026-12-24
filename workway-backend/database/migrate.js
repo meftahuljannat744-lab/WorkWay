@@ -217,7 +217,8 @@ function connectionSettings(env = process.env) {
     user: env.DB_USER,
     password: env.DB_PASSWORD,
     charset: "utf8mb4",
-    dateStrings: true
+    dateStrings: true,
+    ...(env.DB_SSL === "true" ? { ssl: { minVersion: "TLSv1.2" } } : {})
   };
 }
 
