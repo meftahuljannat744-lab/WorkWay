@@ -40,8 +40,11 @@ async function requestJson({ system, user, maxTokens = 1200 }) {
       },
       body: JSON.stringify({
         model: aiModelName(),
-        temperature: 0.2,
-        max_tokens: maxTokens,
+        // Newer OpenAI models (gpt-5 and later, o-series) use a different length setting,
+        // count their thinking inside it, and do not accept a custom temperature.
+        ...(/^(gpt-([5-9]|\d{2})|o\d)/.test(aiModelName())
+          ? { max_completion_tokens: Math.max(maxTokens * 4, 4000) }
+          : { temperature: 0.2, max_tokens: maxTokens }),
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: system },
@@ -52,7 +55,9 @@ async function requestJson({ system, user, maxTokens = 1200 }) {
     });
 
     if (!response.ok) {
-      throw new Error(`AI request failed with status ${response.status}.`);
+      const failure = new Error(`AI request failed with status ${response.status}.`);
+      failure.status = response.status;
+      throw failure;
     }
 
     const payload = await response.json();
@@ -72,6 +77,20 @@ async function requestJson({ system, user, maxTokens = 1200 }) {
   }
 }
 
+// A plain-language reason for showing built-in results instead of AI ones. Never includes the key.
+function aiProblemMessage(error) {
+  const status = error && error.status;
+  let why = "The AI service could not be reached";
+  if (status === 401 || status === 403) why = "The AI key was not accepted";
+  else if (status === 429) why = "The AI service is over its usage limit or has no credit left";
+  else if (status === 404) why = `The AI model "${aiModelName()}" is not available`;
+  else if (status === 400) why = "The AI service rejected the request";
+  else if (status >= 500) why = "The AI service is having problems";
+  else if (error && error.name === "AbortError") why = "The AI service took too long to answer";
+  else if (error && error.badReply) why = "The AI reply could not be used";
+  return `${why}, so WorkWay's built-in rules were used.`;
+}
+
 // Removes contact details before text is sent to a third-party AI provider.
 function redactPersonalData(text) {
   return String(text || "")
@@ -84,5 +103,6 @@ module.exports = {
   isAiConfigured,
   aiModelName,
   requestJson,
+  aiProblemMessage,
   redactPersonalData
 };
