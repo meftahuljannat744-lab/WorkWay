@@ -138,6 +138,7 @@ export type CvAnalysis = {
   checked_at: string;
   source: "CV" | "PROFILE";
   engine: "AI" | "RULES";
+  ai_message?: string | null;
   note: string | null;
   missing_information: string[];
   weak_sections: { section: string; reason: string }[];
@@ -157,6 +158,9 @@ export type CvComparison = {
   tailored_summary: string;
   source: "CV" | "PROFILE";
   engine: "AI" | "RULES";
+  ai_message?: string | null;
+  other_matching?: string[];
+  other_missing?: string[];
   note: string | null;
   checked_at: string;
 };

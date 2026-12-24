@@ -135,7 +135,7 @@ Then open `workway-backend/.env` and set:
 | `EMAIL_USER`, `EMAIL_APP_PASSWORD` | a Gmail address and a Google App Password. **For local testing, leave both empty**: then the email code is printed in the backend terminal instead of being emailed. |
 | `GOOGLE_CLIENT_ID` | optional. Set a Google OAuth web client ID (authorised origin `http://localhost:5173`) to show "Sign in with Google". |
 | `UPLOAD_DIR` | leave empty to use `workway-backend/uploads` |
-| `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS` | optional. Leave `AI_API_KEY` empty to use the built-in rule-based CV feedback. |
+| `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS` | optional. Leave `AI_API_KEY` empty to use the built-in rules. The default model `gpt-4o-mini` is retired by OpenAI on 2027-01-14: set `AI_MODEL=gpt-6-luna` before then. Test with `npm run check:services`. |
 
 ### Frontend: `workway-frontend/.env`
 

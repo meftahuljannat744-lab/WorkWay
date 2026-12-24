@@ -46,6 +46,7 @@ function CardIconHead({ icon: Icon, tone, title, sub }: { icon: any; tone: strin
 function GeneralFeedback({ analysis }: { analysis: CvAnalysis }) {
   return (
     <div className="cv-body">
+      {analysis.ai_message && <Notice kind="warn" compact>{analysis.ai_message}</Notice>}
       {analysis.note && <Notice kind="info" compact>{analysis.note}</Notice>}
 
       <h3 className="cv-h">Missing information</h3>
@@ -108,6 +109,7 @@ function JobComparison({ comparison }: { comparison: CvComparison }) {
         </div>
         <span className="cv-match-pill">{m === null ? "—" : `${m}%`}</span>
       </div>
+      {comparison.ai_message && <Notice kind="warn" compact>{comparison.ai_message}</Notice>}
       {comparison.note && <Notice kind="info" compact>{comparison.note}</Notice>}
 
       <h3 className="cv-h">Matching skills</h3>
@@ -120,6 +122,16 @@ function JobComparison({ comparison }: { comparison: CvComparison }) {
         <div className="chips">{comparison.missing_skills.map((s) => <Chip key={s.skill_id} tone="k-amber" icon={LuPlus}>{s.name}</Chip>)}</div>
       ) : <p className="cv-ok"><LuCheck />You have every listed skill.</p>}
 
+      {!!(comparison.other_matching?.length || comparison.other_missing?.length) && (
+        <>
+          <h3 className="cv-h">Other job requirements</h3>
+          <div className="chips">
+            {comparison.other_matching?.map((r) => <Chip key={r} tone="k-green" icon={LuCheck}>{r}</Chip>)}
+            {comparison.other_missing?.map((r) => <Chip key={r} tone="k-amber" icon={LuPlus}>{r}</Chip>)}
+          </div>
+        </>
+      )}
+
       <h3 className="cv-h">Recommended changes</h3>
       <ol className="cv-steps">
         {comparison.recommended_changes.map((c, i) => <li key={i}><span>{i + 1}</span>{c}</li>)}
@@ -127,6 +139,7 @@ function JobComparison({ comparison }: { comparison: CvComparison }) {
 
       <div className="row-between cv-h"><h3>Summary for this job</h3><CopyLink text={comparison.tailored_summary} /></div>
       <div className="cv-quote">{comparison.tailored_summary}</div>
+      <p className="t-12 c-txt3" style={{ marginTop: 10 }}>{comparison.engine === "AI" ? "Compared by AI." : "Compared with WorkWay's built-in rules."}</p>
     </div>
   );
 }
